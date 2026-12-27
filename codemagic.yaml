@@ -1,3 +1,13 @@
+
+workflows:
+  ios-naija-city:
+    name: Naija City iOS
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: latest
+
     scripts:
       - name: Check project folders
         script: |
@@ -13,3 +23,18 @@
       - name: Generate Xcode project
         script: |
           xcodegen generate
+
+      - name: Build Naija City
+        script: |
+          xcodebuild \
+            -project NaijaCity.xcodeproj \
+            -scheme NaijaCity \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+    artifacts:
+      - build/Build/Products/Release-iphoneos/*.app
+      - build/Logs/**/*.log
