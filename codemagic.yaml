@@ -1,0 +1,28 @@
+workflows:
+  ios-naija-city:
+    name: Naija City iOS
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "NaijaCity.xcodeproj"
+        XCODE_SCHEME: "NaijaCity"
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate
+      - name: Build unsigned app
+        script: |
+          xcodebuild -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned app artifact
+        script: |
+          mkdir -p artifacts
+          APP_PATH="build/Build/Products/Release-iphoneos/NaijaCity.app"
+          ditto "$APP_PATH" "artifacts/NaijaCity.app"
+    artifacts:
+      - artifacts/**/*
+      - build/Logs/**/*.log
