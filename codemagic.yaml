@@ -23,7 +23,8 @@ workflows:
             exit 1
           fi
 
-          cd "$PROJECT_DIR"
+          echo "Project files:"
+          find "$PROJECT_DIR" -maxdepth 3 -print
 
       - name: Install XcodeGen
         script: |
@@ -33,3 +34,35 @@ workflows:
         script: |
           cd "$PWD/extracted/NaijaCity"
           xcodegen generate
+
+      - name: Build Naija City
+        script: |
+          cd "$PWD/extracted/NaijaCity"
+
+          xcodebuild \
+            -project NaijaCity.xcodeproj \
+            -scheme NaijaCity \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package Naija City app
+        script: |
+          set -e
+          mkdir -p artifacts
+
+          APP_PATH="$PWD/extracted/NaijaCity/build/Build/Products/Release-iphoneos/NaijaCity.app"
+
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: Naija City.app was not generated."
+            exit 1
+          fi
+
+          ditto "$APP_PATH" artifacts/NaijaCity.app
+          echo "Naija City app packaged successfully."
+
+    artifacts:
+      - artifacts/**/*
+      - extracted/NaijaCity/build/Logs/**/*.log
