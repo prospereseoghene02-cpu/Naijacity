@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Check PlayCanvas JavaScript syntax
+        run: node --check playcanvas/src/main.js
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload PlayCanvas test site
