@@ -209,6 +209,26 @@ public static class BuildScript
         interactionSerialized.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(vehicleInteraction);
 
+        NaijaCityMobileHUD mobileHud =
+            playerMarker.AddComponent<NaijaCityMobileHUD>();
+
+        SerializedObject mobileHudSerialized =
+            new SerializedObject(mobileHud);
+
+        mobileHudSerialized.FindProperty("playerController")
+            .objectReferenceValue = playerController;
+        mobileHudSerialized.FindProperty("vehicleInteraction")
+            .objectReferenceValue = vehicleInteraction;
+
+        if (camera != null)
+        {
+            mobileHudSerialized.FindProperty("thirdPersonCamera")
+                .objectReferenceValue = camera.GetComponent<NaijaCityThirdPersonCamera>();
+        }
+
+        mobileHudSerialized.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(mobileHud);
+
         Light sun = FindObjectOfType<Light>();
         if (sun != null)
         {
