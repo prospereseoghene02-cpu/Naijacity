@@ -28,6 +28,7 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
 
     private Transform originalPlayerParent;
     private float originalCapsuleHeight;
+    private float originalCapsuleRadius;
     private Vector3 originalCapsuleCenter;
 
     private Vector2 mobileDriveInput;
@@ -57,6 +58,7 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
         if (characterController != null)
         {
             originalCapsuleHeight = characterController.height;
+            originalCapsuleRadius = characterController.radius;
             originalCapsuleCenter = characterController.center;
         }
     }
@@ -173,7 +175,7 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
             characterController.enabled = false;
             characterController.height = 1.12f;
             characterController.center = new Vector3(0f, 0.56f, 0f);
-            characterController.radius = Mathf.Min(characterController.radius, 0.32f);
+            characterController.radius = Mathf.Min(originalCapsuleRadius, 0.32f);
         }
 
         if (playerController != null)
@@ -238,6 +240,7 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
         if (characterController != null)
         {
             characterController.height = originalCapsuleHeight;
+            characterController.radius = originalCapsuleRadius;
             characterController.center = originalCapsuleCenter;
             characterController.enabled = true;
         }
