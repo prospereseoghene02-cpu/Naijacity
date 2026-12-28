@@ -84,6 +84,9 @@ extension ContentPackManager {
         var seenPaths = Set<String>()
         for entry in manifest.files {
             _ = try PackManifestPath.components(for: entry.relativePath)
+            guard entry.relativePath != "installed-manifest.json" else {
+                throw PackManifestError.invalidRelativePath(entry.relativePath)
+            }
             guard seenPaths.insert(entry.relativePath).inserted else {
                 throw PackManifestError.duplicatePath(entry.relativePath)
             }
@@ -105,10 +108,18 @@ extension ContentPackManager {
             withIntermediateDirectories: true
         )
 
-        let totalExpected = max(
-            1,
-            manifest.files.reduce(Int64(0)) { $0 + max(0, $1.expectedBytes) }
-        )
+        var totalExpected: Int64 = 0
+        for entry in manifest.files {
+            let addition = totalExpected.addingReportingOverflow(max(0, entry.expectedBytes))
+            guard !addition.overflow else {
+                throw PackManifestError.fileSizeMismatch(
+                    entry.relativePath,
+                    expected: Int64.max,
+                    actual: entry.expectedBytes
+                )
+            }
+            totalExpected = addition.partialValue
+        }
         var installedBytes: Int64 = 0
 
         do {
@@ -153,10 +164,10 @@ extension ContentPackManager {
 
                 try fileManager.moveItem(at: temporaryURL, to: destination)
                 installedBytes += actualBytes
-                onProgress(
-                    min(1, Double(installedBytes) / Double(totalExpected)),
-                    installedBytes
-                )
+                let fraction = totalExpected > 0
+                    ? min(0.99, Double(installedBytes) / Double(totalExpected))
+                    : 0
+                onProgress(fraction, installedBytes)
             }
 
             let versionData = try JSONSerialization.data(
