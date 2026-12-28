@@ -1,94 +1,51 @@
 workflows:
-  ios-naija-city:
-    name: Naija City iOS
+  unity-ios-unsigned:
+    name: Naija City Unity iOS (Unsigned)
     max_build_duration: 60
     instance_type: mac_mini_m2
-
     environment:
+      unity: 6000.0.23f1 # Match ProjectSettings/ProjectVersion.txt
       xcode: latest
-
+      groups:
+        - unity_credentials
+      vars:
+        UNITY_BIN: "${UNITY_HOME}/Contents/MacOS/Unity"
+        IOS_BUILD_DIR: "ios_build"
     scripts:
-      - name: Extract Naija City project
+      - name: Activate Unity License
         script: |
-          set -e
-          mkdir -p extracted artifacts
+          "$UNITY_BIN" -batchmode -quit -logFile - \
+            -serial "${UNITY_SERIAL}" \
+            -username "${UNITY_EMAIL}" \
+            -password "${UNITY_PASSWORD}"
 
-          ZIP_FILE="NaijaCity-Update.zip"
-
-          echo "Checking for project ZIP..."
-
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "ERROR: Project ZIP not found: $ZIP_FILE"
-            echo "Files in repository:"
-            ls -lah
-            exit 1
-          fi
-
-          echo "ZIP found:"
-          ls -lh "$ZIP_FILE"
-
-          echo "Checking ZIP integrity..."
-          unzip -t "$ZIP_FILE"
-
-          echo "Extracting project..."
-          unzip -q -o "$ZIP_FILE" -d extracted
-
-          PROJECT_DIR="$PWD/extracted/NaijaCity"
-
-          if [ ! -f "$PROJECT_DIR/project.yml" ]; then
-            echo "ERROR: project.yml not found."
-            echo "Extracted files:"
-            find extracted -maxdepth 5 -print
-            exit 1
-          fi
-
-          echo "Project extracted successfully."
-
-      - name: Install XcodeGen
+      - name: Compile & Export Unity iOS Xcode Project
         script: |
-          set -e
-          brew install xcodegen
+          "$UNITY_BIN" -batchmode -quit -nographics -logFile - \
+            -projectPath . \
+            -executeMethod BuildScript.BuildIos
 
-      - name: Generate Xcode project
+      - name: Build Unsigned iOS App
         script: |
-          set -e
-          cd "$PWD/extracted/NaijaCity"
-          xcodegen generate
-
-      - name: Build Naija City
-        script: |
-          set -e
-          cd "$PWD/extracted/NaijaCity"
-
+          cd "$IOS_BUILD_DIR"
           xcodebuild \
-            -project NaijaCity.xcodeproj \
-            -scheme NaijaCity \
+            -project Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath "$PWD/build" \
+            -derivedDataPath "$CM_BUILD_DIR/build" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Find and package Naija City app
+      - name: Package .app Artifact
         script: |
-          set -e
-          mkdir -p "$PWD/artifacts"
+          mkdir -p "$CM_BUILD_DIR/artifacts"
+          APP_PATH=$(find "$CM_BUILD_DIR/build" -type d -name "*.app" -print -quit)
+          ditto "$APP_PATH" "$CM_BUILD_DIR/artifacts/NaijaCity.app"
 
-          PROJECT_DIR="$PWD/extracted/NaijaCity"
-
-          APP_PATH=$(find "$PROJECT_DIR/build" \
-            -type d -name "*.app" -print -quit)
-
-          if [ -z "$APP_PATH" ]; then
-            echo "ERROR: No .app bundle was found."
-            find "$PROJECT_DIR/build" -maxdepth 7 -print || true
-            exit 1
-          fi
-
-          ditto "$APP_PATH" "$PWD/artifacts/NaijaCity.app"
-
-          echo "Naija City app packaged successfully."
-
+      - name: Return Unity License
+        script: |
+          "$UNITY_BIN" -batchmode -quit -returnlicense -logFile - || true
     artifacts:
       - artifacts/**/*
-      - extracted/NaijaCity/build/Logs/**/*.log
+      - ios_build/build/Logs/**/*.log
