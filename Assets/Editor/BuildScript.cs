@@ -191,6 +191,20 @@ public static class BuildScript
 
         CreatePrototypeVehicle();
 
+        NaijaCityFirstMission firstMission =
+            playerMarker.AddComponent<NaijaCityFirstMission>();
+
+        SerializedObject missionSerialized =
+            new SerializedObject(firstMission);
+
+        missionSerialized.FindProperty("vehicleInteraction")
+            .objectReferenceValue = vehicleInteraction;
+
+        missionSerialized.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(firstMission);
+
+        CreatePrototypeMissionCheckpoint(firstMission);
+
         SerializedObject interactionSerialized =
             new SerializedObject(vehicleInteraction);
 
@@ -225,6 +239,8 @@ public static class BuildScript
             .objectReferenceValue = playerController;
         mobileHudSerialized.FindProperty("vehicleInteraction")
             .objectReferenceValue = vehicleInteraction;
+        mobileHudSerialized.FindProperty("firstMission")
+            .objectReferenceValue = firstMission;
 
         if (camera != null)
         {
@@ -526,6 +542,57 @@ public static class BuildScript
             renderer.sharedMaterial = material;
 
         return visual;
+    }
+
+    private static void CreatePrototypeMissionCheckpoint(
+        NaijaCityFirstMission mission)
+    {
+        Material checkpointMaterial = CreateMaterial(
+            "Prototype_Marina_Checkpoint",
+            new Color(0.08f, 0.55f, 0.95f)
+        );
+
+        GameObject checkpointRoot =
+            new GameObject("Mission Checkpoint - Marina Route");
+
+        checkpointRoot.transform.position = new Vector3(0f, 0f, 88f);
+
+        BoxCollider trigger = checkpointRoot.AddComponent<BoxCollider>();
+        trigger.isTrigger = true;
+        trigger.center = new Vector3(0f, 2.25f, 0f);
+        trigger.size = new Vector3(14f, 4.5f, 3.5f);
+
+        NaijaCityMissionCheckpoint checkpoint =
+            checkpointRoot.AddComponent<NaijaCityMissionCheckpoint>();
+
+        checkpoint.SetMission(mission);
+
+        CreateVehicleVisual(
+            "Checkpoint Left Pillar",
+            PrimitiveType.Cube,
+            checkpointRoot.transform,
+            new Vector3(-6.65f, 2.25f, 0f),
+            new Vector3(0.35f, 4.5f, 0.45f),
+            checkpointMaterial
+        );
+
+        CreateVehicleVisual(
+            "Checkpoint Right Pillar",
+            PrimitiveType.Cube,
+            checkpointRoot.transform,
+            new Vector3(6.65f, 2.25f, 0f),
+            new Vector3(0.35f, 4.5f, 0.45f),
+            checkpointMaterial
+        );
+
+        CreateVehicleVisual(
+            "Checkpoint Top Beam",
+            PrimitiveType.Cube,
+            checkpointRoot.transform,
+            new Vector3(0f, 4.35f, 0f),
+            new Vector3(13.65f, 0.30f, 0.45f),
+            checkpointMaterial
+        );
     }
 
     private static void CreateTemporaryBuilding(
