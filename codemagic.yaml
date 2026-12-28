@@ -107,3 +107,49 @@ workflows:
         - name: Return Unity License
           script: |
             "$UNITY_HOME/Contents/MacOS/Unity"               -batchmode               -quit               -returnlicense               -username "$UNITY_EMAIL"               -password "$UNITY_PASSWORD"               -logFile - || true
+
+  naijacity-swift-ios-simulator:
+    name: Naija City Native iOS Simulator Build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: latest
+
+    scripts:
+      - name: Build Naija City SwiftUI and SceneKit app for iOS Simulator
+        script: |
+          set -euo pipefail
+
+          PROJECT_PATH="$CM_BUILD_DIR/NaijaCity-iOS/NaijaCity.xcodeproj"
+          DERIVED_PATH="$CM_BUILD_DIR/naijacity-ios-derived"
+          LOG_PATH="$CM_BUILD_DIR/naijacity-ios-build.log"
+
+          if [ ! -d "$PROJECT_PATH" ]; then
+            echo "ERROR: Native Xcode project not found at $PROJECT_PATH"
+            exit 1
+          fi
+
+          xcodebuild \
+            -project "$PROJECT_PATH" \
+            -scheme "NaijaCity" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED_PATH" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$LOG_PATH"
+
+          APP_PATH="$DERIVED_PATH/Build/Products/Debug-iphonesimulator/NaijaCity.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: Xcode completed without producing NaijaCity.app"
+            exit 1
+          fi
+
+          echo "Native Naija City Simulator app built successfully: $APP_PATH"
+
+    artifacts:
+      - naijacity-ios-derived/Build/Products/Debug-iphonesimulator/NaijaCity.app/**
+      - naijacity-ios-build.log
