@@ -10,12 +10,16 @@ public class NaijaCityMobileHUD : MonoBehaviour
     [SerializeField] private NaijaCityPlayerController playerController;
     [SerializeField] private NaijaCityVehicleInteraction vehicleInteraction;
     [SerializeField] private NaijaCityThirdPersonCamera thirdPersonCamera;
+    [SerializeField] private NaijaCityFirstMission firstMission;
 
     [Header("Layout")]
     [SerializeField] private Vector2 referenceResolution = new Vector2(1920f, 1080f);
     [SerializeField] private bool createEventSystemIfMissing = true;
 
     private Canvas canvas;
+    private Text missionTitleLabel;
+    private Text objectiveLabel;
+    private Text cashLabel;
 
     private void Awake()
     {
@@ -32,6 +36,21 @@ public class NaijaCityMobileHUD : MonoBehaviour
     private void Start()
     {
         BuildHud();
+    }
+
+    private void Update()
+    {
+        if (firstMission == null)
+            return;
+
+        if (missionTitleLabel != null)
+            missionTitleLabel.text = firstMission.MissionName.ToUpperInvariant();
+
+        if (objectiveLabel != null)
+            objectiveLabel.text = "OBJECTIVE  " + firstMission.Objective;
+
+        if (cashLabel != null)
+            cashLabel.text = "₦" + firstMission.CurrentCash.ToString("N0");
     }
 
     public void BuildHud()
@@ -58,6 +77,7 @@ public class NaijaCityMobileHUD : MonoBehaviour
         scaler.referenceResolution = referenceResolution;
         scaler.matchWidthOrHeight = 0.5f;
 
+        CreateStatusDisplays();
         CreateLookPad();
         CreateJoystick();
 
@@ -125,6 +145,68 @@ public class NaijaCityMobileHUD : MonoBehaviour
         );
 
         DontDestroyOnLoad(eventSystem);
+    }
+
+    private void CreateStatusDisplays()
+    {
+        missionTitleLabel = CreateStatusText(
+            "Naija City • Lagos Island",
+            new Vector2(0f, 1f),
+            new Vector2(54f, -42f),
+            new Vector2(700f, 42f),
+            25,
+            TextAnchor.MiddleLeft
+        );
+
+        objectiveLabel = CreateStatusText(
+            "OBJECTIVE  Enter the Gidi Cruiser.",
+            new Vector2(0f, 1f),
+            new Vector2(54f, -88f),
+            new Vector2(860f, 42f),
+            21,
+            TextAnchor.MiddleLeft
+        );
+
+        cashLabel = CreateStatusText(
+            "₦150,000",
+            new Vector2(1f, 1f),
+            new Vector2(-52f, -42f),
+            new Vector2(280f, 48f),
+            26,
+            TextAnchor.MiddleRight
+        );
+    }
+
+    private Text CreateStatusText(
+        string initialText,
+        Vector2 anchor,
+        Vector2 position,
+        Vector2 size,
+        int fontSize,
+        TextAnchor alignment)
+    {
+        GameObject labelObject = CreateUiObject(
+            "HUD " + initialText,
+            canvas.transform
+        );
+
+        RectTransform rect = labelObject.GetComponent<RectTransform>();
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = new Vector2(anchor.x, anchor.y);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+
+        Text text = labelObject.AddComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.text = initialText;
+        text.fontSize = fontSize;
+        text.fontStyle = FontStyle.Bold;
+        text.alignment = alignment;
+        text.color = Color.white;
+        text.raycastTarget = false;
+
+        return text;
     }
 
     private void CreateLookPad()
