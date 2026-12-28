@@ -13,7 +13,16 @@ workflows:
           set -e
           mkdir -p extracted artifacts
 
-          unzip -q -o NaijaCity-Updated-Project.zip -d extracted
+          ZIP_FILE="NaijaCity-Updated-Project .zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: Project ZIP not found: $ZIP_FILE"
+            echo "Files in repository:"
+            ls -la
+            exit 1
+          fi
+
+          unzip -q -o "$ZIP_FILE" -d extracted
 
           PROJECT_DIR="$PWD/extracted/NaijaCity"
 
@@ -23,8 +32,7 @@ workflows:
             exit 1
           fi
 
-          echo "Project files:"
-          find "$PROJECT_DIR" -maxdepth 3 -print
+          echo "Project extracted successfully."
 
       - name: Install XcodeGen
         script: |
@@ -56,20 +64,13 @@ workflows:
 
           PROJECT_DIR="$PWD/extracted/NaijaCity"
 
-          echo "Searching for generated application..."
-
-          find "$PROJECT_DIR" -type d -name "*.app" -print
-
           APP_PATH=$(find "$PROJECT_DIR/build" -type d -name "*.app" -print -quit)
 
           if [ -z "$APP_PATH" ]; then
             echo "ERROR: No .app bundle was found."
-            echo "Build directory contents:"
             find "$PROJECT_DIR/build" -maxdepth 7 -print || true
             exit 1
           fi
-
-          echo "Found application: $APP_PATH"
 
           ditto "$APP_PATH" "$PWD/artifacts/NaijaCity.app"
 
