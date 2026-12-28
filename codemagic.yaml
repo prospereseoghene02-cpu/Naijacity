@@ -4,20 +4,33 @@ workflows:
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
-      unity: 6000.0.23f1 # Match ProjectSettings/ProjectVersion.txt
       xcode: latest
       groups:
         - unity_credentials
       vars:
-        UNITY_BIN: "${UNITY_HOME}/Contents/MacOS/Unity"
+        UNITY_VERSION: "6000.0.23f1"
+        UNITY_BIN: "/Applications/Unity/Hub/Editor/6000.0.23f1/Unity.app/Contents/MacOS/Unity"
         IOS_BUILD_DIR: "ios_build"
     scripts:
       - name: Activate Unity License
         script: |
-          "$UNITY_BIN" -batchmode -quit -logFile - \
+          DEFAULT_UNITY="/Applications/Unity/Unity.app/Contents/MacOS/Unity"
+          if [ ! -x "$DEFAULT_UNITY" ]; then
+            DEFAULT_UNITY=$(find /Applications -maxdepth 4 -name Unity -type f -perm +111 | head -n 1)
+          fi
+          "$DEFAULT_UNITY" -batchmode -quit -logFile - \
             -serial "${UNITY_SERIAL}" \
             -username "${UNITY_EMAIL}" \
             -password "${UNITY_PASSWORD}"
+
+      - name: Install Unity Editor & iOS Module
+        script: |
+          CHANGESET=$(sed -n 's/.*(\([^)]*\)).*/\1/p' ProjectSettings/ProjectVersion.txt | head -n 1)
+          HUB="/Applications/Unity Hub.app/Contents/MacOS/Unity Hub"
+          if [ -n "$CHANGESET" ] && [ "$CHANGESET" != "000000000000" ]; then
+            "$HUB" -- --headless install -v "${UNITY_VERSION}" --changeset "${CHANGESET}"
+          fi
+          "$HUB" -- --headless install-modules -v "${UNITY_VERSION}" -m ios || true
 
       - name: Compile & Export Unity iOS Xcode Project
         script: |
