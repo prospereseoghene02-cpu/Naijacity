@@ -19,6 +19,7 @@ enum TimeOfDay: String, CaseIterable, Identifiable {
 @MainActor
 struct GameplayTestView: View {
     @StateObject private var game = GameplayTestController()
+    @State private var showDiagnostics = false
 
     var body: some View {
         ZStack {
@@ -30,116 +31,252 @@ struct GameplayTestView: View {
             .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(game.mode == .inVehicle ? "DRIVING • GIDI CRUISER" : "ON FOOT • CMS WATERFRONT")
-                            .font(.caption.weight(.heavy))
-                            .tracking(1.1)
-                            .foregroundStyle(.white)
+                topHUD
 
-                        Text(String(format: "SPEED  %.0f km/h", game.speedKmh))
-                            .font(.title3.monospacedDigit().bold())
-                            .foregroundStyle(.yellow)
+                if showDiagnostics {
+                    StreamingDebugHUD(
+                        loadedSectors: game.loadedSectors,
+                        installedBytes: game.installedPackBytes,
+                        activeTraffic: game.activeTrafficVehicles,
+                        physicsTraffic: game.physicsTrafficVehicles
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 22)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                }
 
-                        StreamingDebugHUD(
-                            loadedSectors: game.loadedSectors,
-                            installedBytes: game.installedPackBytes,
-                            activeTraffic: game.activeTrafficVehicles,
-                            physicsTraffic: game.physicsTrafficVehicles
-                        )
+                Spacer(minLength: 12)
+
+                bottomControls
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 18)
+        }
+        .preferredColorScheme(.dark)
+        .onAppear { game.startLoop() }
+        .onDisappear { game.stopLoop() }
+    }
+
+    private var topHUD: some View {
+        HStack(alignment: .top, spacing: 12) {
+            HStack(spacing: 12) {
+                if game.mode == .inVehicle {
+                    ZStack {
+                        Circle()
+                            .stroke(.white.opacity(0.20), lineWidth: 4)
+                        Circle()
+                            .trim(from: 0, to: min(1, game.speedKmh / 220))
+                            .stroke(
+                                LinearGradient(
+                                    colors: [Color.cyan, Color.mint],
+                                    startPoint: .bottomLeading,
+                                    endPoint: .topTrailing
+                                ),
+                                style: StrokeStyle(lineWidth: 4, lineCap: .round)
+                            )
+                            .rotationEffect(.degrees(-90))
+                        VStack(spacing: 0) {
+                            Text(String(format: "%.0f", game.speedKmh))
+                                .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
+                            Text("KM/H")
+                                .font(.system(size: 8, weight: .bold))
+                                .tracking(0.7)
+                                .foregroundStyle(.white.opacity(0.65))
+                        }
                     }
-                    .padding(13)
-                    .background(.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.16)))
+                    .frame(width: 58, height: 58)
+                } else {
+                    ZStack {
+                        Circle()
+                            .fill(Color.white.opacity(0.10))
+                        Image(systemName: "figure.walk")
+                            .font(.system(size: 23, weight: .medium))
+                            .foregroundStyle(.white)
+                    }
+                    .frame(width: 48, height: 48)
+                }
 
-                    Spacer(minLength: 12)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(game.mode == .inVehicle ? "GIDI CRUISER" : "LAGOS ISLAND")
+                        .font(.system(size: 11, weight: .heavy, design: .rounded))
+                        .tracking(1.5)
+                        .foregroundStyle(.white)
+                    Text(game.mode == .inVehicle ? game.driveMode.rawValue.uppercased() : "CMS WATERFRONT")
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .tracking(1.0)
+                        .foregroundStyle(Color.white.opacity(0.66))
+                    if game.mode == .inVehicle {
+                        Text(game.cameraPreset.rawValue.uppercased() + " CAMERA")
+                            .font(.system(size: 8, weight: .bold, design: .rounded))
+                            .tracking(0.8)
+                            .foregroundStyle(Color.mint.opacity(0.9))
+                    }
+                }
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 10)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18)
+                    .stroke(.white.opacity(0.16), lineWidth: 1)
+            )
 
-                    Picker("Time of day", selection: $game.timeOfDay) {
+            Spacer(minLength: 4)
+
+            HStack(spacing: 7) {
+                Menu {
+                    Picker("Lighting", selection: $game.timeOfDay) {
                         ForEach(TimeOfDay.allCases) { time in
                             Text(time.rawValue).tag(time)
                         }
                     }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 270)
-                    .padding(8)
-                    .background(.black.opacity(0.58), in: RoundedRectangle(cornerRadius: 13))
-                    .onChange(of: game.timeOfDay) { _, value in
-                        game.applyLighting(for: value)
-                    }
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 14)
-
-                if game.mode == .inVehicle {
-                    DrivingModeBar(
-                        cameraPreset: $game.cameraPreset,
-                        driveMode: $game.driveMode
+                } label: {
+                    HUDIconButton(
+                        symbol: game.timeOfDay == .night ? "moon.stars.fill" :
+                            (game.timeOfDay == .sunset ? "sun.horizon.fill" : "sun.max.fill"),
+                        caption: game.timeOfDay.rawValue.uppercased()
                     )
-                    .onChange(of: game.cameraPreset) { _, _ in
-                        game.applyCameraSettings()
-                    }
-                    .onChange(of: game.driveMode) { _, _ in
-                        game.applyCameraSettings()
-                    }
-                    .padding(.top, 8)
                 }
 
-                Spacer()
-
-                HStack(alignment: .bottom, spacing: 14) {
-                    HStack(spacing: 10) {
-                        HoldButton(title: "◀", color: .white.opacity(0.24)) { game.inputLeft = $0 }
-                        HoldButton(title: "▶", color: .white.opacity(0.24)) { game.inputRight = $0 }
-                    }
-
-                    Spacer(minLength: 4)
-
-                    if game.canEnterVehicle || game.mode == .inVehicle {
-                        Button {
-                            game.toggleVehicle()
-                        } label: {
-                            Text(game.mode == .inVehicle ? "EXIT VEHICLE" : "ENTER GIDI CRUISER")
-                                .font(.subheadline.weight(.heavy))
-                                .tracking(0.5)
-                                .padding(.horizontal, 18)
-                                .frame(height: 54)
-                                .background(game.mode == .inVehicle ? Color.orange : Color.green)
-                                .foregroundStyle(.black)
-                                .clipShape(Capsule())
-                        }
-                    }
-
-                    Spacer(minLength: 4)
-
-                    HStack(spacing: 10) {
-                        if game.mode == .inVehicle {
-                            HoldButton(title: "BRAKE", color: .red.opacity(0.78)) { game.inputBrake = $0 }
-                            HoldButton(title: "GAS", color: .green.opacity(0.78)) { game.inputGas = $0 }
-                        } else {
-                            HoldButton(title: "WALK", color: .green.opacity(0.78)) { game.inputGas = $0 }
-                            Button {
-                                game.jump()
-                            } label: {
-                                Text("JUMP")
-                                    .font(.headline.bold())
-                                    .frame(width: 82, height: 58)
-                                    .background(.blue.opacity(0.82))
-                                    .foregroundStyle(.white)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                Menu {
+                    if game.mode == .inVehicle {
+                        Picker("Camera", selection: $game.cameraPreset) {
+                            ForEach(CameraPreset.allCases) { preset in
+                                Text(preset.rawValue).tag(preset)
                             }
                         }
+                        Picker("Drive mode", selection: $game.driveMode) {
+                            ForEach(DriveMode.allCases) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                    } else {
+                        Button("Camera settings available in vehicle", systemImage: "camera") {}
+                            .disabled(true)
                     }
+                } label: {
+                    HUDIconButton(
+                        symbol: game.mode == .inVehicle ? "camera.viewfinder" : "slider.horizontal.3",
+                        caption: game.mode == .inVehicle ? "CAM" : "OPTIONS"
+                    )
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 22)
+
+                Button {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                        showDiagnostics.toggle()
+                    }
+                } label: {
+                    HUDIconButton(
+                        symbol: showDiagnostics ? "waveform.path.ecg.rectangle" : "circle.grid.2x2",
+                        caption: "INFO"
+                    )
+                }
+                .buttonStyle(.plain)
             }
         }
-        .onAppear { game.startLoop() }
-        .onDisappear { game.stopLoop() }
+    }
+
+    private var bottomControls: some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            HStack(spacing: 8) {
+                HoldButton(title: "‹", color: Color.white.opacity(0.13)) {
+                    game.inputLeft = $0
+                }
+                HoldButton(title: "›", color: Color.white.opacity(0.13)) {
+                    game.inputRight = $0
+                }
+            }
+
+            Spacer(minLength: 2)
+
+            if game.canEnterVehicle || game.mode == .inVehicle {
+                Button {
+                    game.toggleVehicle()
+                } label: {
+                    HStack(spacing: 9) {
+                        Image(systemName: game.mode == .inVehicle ? "figure.walk" : "car.side.fill")
+                            .font(.system(size: 15, weight: .bold))
+                        Text(game.mode == .inVehicle ? "EXIT" : "ENTER VEHICLE")
+                            .font(.system(size: 11, weight: .heavy, design: .rounded))
+                            .tracking(1.0)
+                    }
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 19)
+                    .frame(height: 52)
+                    .background(
+                        LinearGradient(
+                            colors: [Color.mint, Color(red: 0.18, green: 0.82, blue: 0.69)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: Capsule()
+                    )
+                    .shadow(color: Color.mint.opacity(0.25), radius: 14, y: 5)
+                }
+                .buttonStyle(.plain)
+            }
+
+            Spacer(minLength: 2)
+
+            HStack(spacing: 8) {
+                if game.mode == .inVehicle {
+                    HoldButton(title: "BRAKE", color: Color(red: 0.75, green: 0.22, blue: 0.25)) {
+                        game.inputBrake = $0
+                    }
+                    HoldButton(title: "GAS", color: Color(red: 0.12, green: 0.58, blue: 0.43)) {
+                        game.inputGas = $0
+                    }
+                } else {
+                    HoldButton(title: "WALK", color: Color(red: 0.12, green: 0.58, blue: 0.43)) {
+                        game.inputGas = $0
+                    }
+                    Button {
+                        game.jump()
+                    } label: {
+                        Text("JUMP")
+                            .font(.system(size: 10, weight: .heavy, design: .rounded))
+                            .tracking(0.8)
+                            .frame(width: 70, height: 52)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 15))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 15)
+                                    .stroke(.white.opacity(0.18), lineWidth: 1)
+                            )
+                            .foregroundStyle(.white)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
     }
 }
 
-struct HoldButton: View {
+private struct HUDIconButton: View {
+    let symbol: String
+    let caption: String
+
+    var body: some View {
+        VStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+            Text(caption)
+                .font(.system(size: 8, weight: .heavy, design: .rounded))
+                .tracking(0.7)
+        }
+        .foregroundStyle(.white)
+        .frame(width: 51, height: 48)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(.white.opacity(0.16), lineWidth: 1)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+private struct HoldButton: View {
     let title: String
     let color: Color
     let onChange: (Bool) -> Void
@@ -147,13 +284,20 @@ struct HoldButton: View {
 
     var body: some View {
         Text(title)
-            .font(.headline.weight(.heavy))
-            .frame(width: 82, height: 58)
-            .background(isPressed ? color.opacity(1.0) : color)
+            .font(.system(size: 12, weight: .heavy, design: .rounded))
+            .tracking(title.count > 2 ? 0.8 : 0)
+            .frame(width: title.count > 2 ? 70 : 58, height: 52)
+            .background(
+                isPressed ? color.opacity(0.95) : color.opacity(0.75),
+                in: RoundedRectangle(cornerRadius: 15)
+            )
             .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.20)))
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(
+                RoundedRectangle(cornerRadius: 15)
+                    .stroke(.white.opacity(0.18), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.18), radius: 9, y: 4)
+            .contentShape(RoundedRectangle(cornerRadius: 15))
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { _ in
