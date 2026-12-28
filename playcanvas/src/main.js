@@ -245,7 +245,18 @@ app.root.addChild(marker);
 marker.setPosition(0, 0.15, 77);
 addCylinder(marker, "Checkpoint base", MAT.gold, [0, 0, 0], [2.5, 0.09, 2.5]);
 addCylinder(marker, "Checkpoint beacon", MAT.gold, [0, 2.2, 0], [0.12, 2.2, 0.12]);
-addShape(marker, "Checkpoint crown", "torus", MAT.gold, [0, 4.3, 0], [1.0, 1.0, 1.0], [90, 0, 0]);
+// Build the checkpoint crown from supported box primitives (PlayCanvas has no built-in torus render primitive).
+for (let i = 0; i < 12; i++) {
+  const angle = (i / 12) * Math.PI * 2;
+  addBox(
+    marker,
+    "Checkpoint crown segment",
+    MAT.gold,
+    [Math.sin(angle), 4.3, Math.cos(angle)],
+    [0.22, 0.18, 0.48],
+    [0, angle * 180 / Math.PI, 0]
+  );
+}
 
 const camera = new pc.Entity("Third person camera");
 camera.addComponent("camera", {
