@@ -100,7 +100,7 @@
   }
   window.addEventListener("error", event => showStartupError(event.error || event.message));
   window.addEventListener("unhandledrejection", event => showStartupError(event.reason));
-  import("./src/main.js?v=2").catch(showStartupError);
+  import("./src/main.js?v=3").catch(showStartupError);
 </script>
 </body>
 </html>
