@@ -140,12 +140,16 @@ public static class BuildScript
             );
         }
 
-        GameObject playerMarker = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        playerMarker.name = "Naija City Player Prototype";
+        GameObject playerMarker = new GameObject("Naija City Player Prototype");
         playerMarker.transform.position = new Vector3(0f, 0f, -8f);
-        playerMarker.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
 
-        Collider temporaryCapsuleCollider = playerMarker.GetComponent<Collider>();
+        GameObject playerVisual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        playerVisual.name = "Temporary Player Body Visual";
+        playerVisual.transform.SetParent(playerMarker.transform, false);
+        playerVisual.transform.localPosition = new Vector3(0f, 1f, 0f);
+        playerVisual.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
+
+        Collider temporaryCapsuleCollider = playerVisual.GetComponent<Collider>();
         if (temporaryCapsuleCollider != null)
             Object.DestroyImmediate(temporaryCapsuleCollider);
 
@@ -196,6 +200,8 @@ public static class BuildScript
             .objectReferenceValue = characterController;
         interactionSerialized.FindProperty("driverIK")
             .objectReferenceValue = driverIK;
+        interactionSerialized.FindProperty("placeholderVisualRoot")
+            .objectReferenceValue = playerVisual.transform;
 
         if (camera != null)
         {
@@ -415,7 +421,7 @@ public static class BuildScript
         Transform driverSeatAnchor = CreateAnchor(
             "Driver Seat Anchor",
             vehicleRoot.transform,
-            new Vector3(-0.48f, -0.22f, 0.20f)
+            new Vector3(-0.48f, -0.65f, 0.20f)
         );
 
         Transform exitPoint = CreateAnchor(
