@@ -391,15 +391,15 @@ final class TrafficContactRelay: NSObject, SCNPhysicsContactDelegate {
     }
 
     func physicsWorld(_ world: SCNPhysicsWorld, didBegin contact: SCNPhysicsContact) {
-        guard let manager = trafficManager else { return }
-
+        // Use the stable node name on SceneKit's callback thread; inspect manager
+        // state and replace physics bodies only after hopping to the main queue.
         let trafficNode: SCNNode
         let normal: SCNVector3
 
-        if manager.isTrafficNode(contact.nodeA) {
+        if contact.nodeA.name?.hasPrefix("traffic_car_") == true {
             trafficNode = contact.nodeA
             normal = contact.contactNormal
-        } else if manager.isTrafficNode(contact.nodeB) {
+        } else if contact.nodeB.name?.hasPrefix("traffic_car_") == true {
             trafficNode = contact.nodeB
             normal = SCNVector3(
                 -contact.contactNormal.x,
