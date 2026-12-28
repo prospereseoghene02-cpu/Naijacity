@@ -1,0 +1,334 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NAIJA CITY - 3D Prototype</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:white}
+#brand{position:absolute;top:15px;left:15px;font-size:21px;font-weight:900;text-shadow:2px 2px 5px #000}
+#subtitle{font-size:10px;letter-spacing:3px;color:#ffd447}
+#status{position:absolute;top:17px;right:15px;background:#111b;padding:10px 14px;border:1px solid #ffffff55;border-radius:10px;font-size:12px}
+#message{position:absolute;top:75px;left:50%;transform:translateX(-50%);background:#111c;padding:10px 16px;border-radius:8px;font-size:13px;white-space:nowrap}
+#controls{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 17px;pointer-events:none}
+.pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:5px;pointer-events:auto}
+.control{border:1px solid #ffffff88;background:#101b2bd9;color:white;border-radius:13px;font-size:20px;font-weight:bold;touch-action:none}
+.control:active{background:#e5a900}
+#up{grid-column:2}
+#left{grid-column:1;grid-row:2}
+#down{grid-column:2;grid-row:2}
+#right{grid-column:3;grid-row:2}
+.actions{display:flex;flex-direction:column;gap:9px;pointer-events:auto}
+.actions button{padding:13px 15px;font-size:12px;border-radius:10px;border:1px solid #fff9;background:#111d;color:white;font-weight:bold;touch-action:none}
+#enter{background:#d69a00;color:#111;border:0}
+#driveControls{display:none;gap:6px;pointer-events:auto}
+#driveControls button{width:58px;height:58px;border-radius:50%;background:#111d;color:white;border:1px solid white;font-weight:bold;touch-action:none}
+#hint{position:absolute;bottom:155px;left:50%;transform:translateX(-50%);font-size:11px;background:#111b;padding:8px 12px;border-radius:7px;white-space:nowrap}
+@media(min-width:800px){.control{width:60px;height:60px}.pad{grid-template-columns:repeat(3,60px);grid-template-rows:repeat(2,60px)}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div id="brand">NAIJA CITY<div id="subtitle">LAGOS • 3D PROTOTYPE</div></div>
+ <div id="status">MODE: WALKING</div>
+ <div id="message">Welcome to Lagos. Explore the city!</div>
+ <div id="hint">Walk around and find your yellow danfo.</div>
+ <div id="controls">
+  <div class="pad" id="walkControls">
+   <button class="control" id="up">▲</button>
+   <button class="control" id="left">◀</button>
+   <button class="control" id="down">▼</button>
+   <button class="control" id="right">▶</button>
+  </div>
+  <div class="actions">
+   <button id="enter">ENTER DANFO</button>
+   <button id="jump">JUMP</button>
+  </div>
+  <div id="driveControls">
+   <button id="steerLeft">◀</button>
+   <button id="brake">BRAKE</button>
+   <button id="steerRight">▶</button>
+   <button id="accelerate">GAS</button>
+  </div>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x91c9ed);
+scene.fog = new THREE.Fog(0x91c9ed, 65, 190);
+
+const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x68765a,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.4);
+sun.position.set(-35,65,35);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);
+
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const roadMat=mat(0x33383b), pavementMat=mat(0xb7b5aa);
+const white=mat(0xffffff), black=mat(0x17191b);
+const yellow=mat(0xf5c400), glass= new THREE.MeshStandardMaterial({color:0x82b8d0,roughness:.25,metalness:.15});
+const green=mat(0x247b38);
+
+function cube(w,h,d,material,x,y,z){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+}
+
+// Lagos ground and roads
+cube(220,.5,220,mat(0x718b56),0,-.35,0);
+cube(18,.12,190,roadMat,0,.02,0);
+cube(70,.12,9,roadMat,0,.025,0);
+cube(2,.13,190,pavementMat,-10,.04,0);
+cube(2,.13,190,pavementMat,10,.04,0);
+for(let z=-85;z<90;z+=12){
+ cube(.16,.03,5,mat(0xe9e3c8),0,.1,z);
+}
+for(let z=-85;z<90;z+=8){
+ cube(.12,.03,3,white,-9,.12,z);
+ cube(.12,.03,3,white,9,.12,z);
+}
+
+// Buildings
+const buildingColors=[0xc9b8a2,0xd1d3d0,0x9caeb6,0xb9a38b,0xe3d8c5,0x888f94];
+function building(x,z,w,d,h,color){
+ cube(w,h,d,mat(color),x,h/2,z);
+ for(let y=2;y<h-1;y+=2.3){
+  for(let xx=-w/2+1;xx<w/2-.5;xx+=2){
+   cube(.85,1.1,.07,glass,x+xx,y,z-d/2-.045);
+  }
+ }
+ cube(w+.3,.35,d+.3,mat(0x494b4c),x,h+.17,z);
+}
+for(let i=0;i<13;i++){
+ const z=-78+i*13;
+ building(-19,z,10,9,8+(i%4)*3,buildingColors[i%6]);
+ building(20,z,11,9,10+(i%5)*3,buildingColors[(i+2)%6]);
+}
+building(-28,-10,15,16,27,0xb6b9b6);
+building(29,18,17,14,35,0xd1d0c9);
+
+// Shopfronts
+for(let side of [-1,1]){
+ for(let i=0;i<5;i++){
+  const z=-45+i*19;
+  cube(6,3,5,mat(i%2?0xe1b17a:0xd7c4a5),side*14,1.5,z);
+  cube(6.1,.5,5.1,mat(0x434c51),side*14,3.25,z);
+  cube(5,.8,.12,mat(0x236e78),side*14,2.3,z-2.55);
+ }
+}
+
+// Streetlights
+for(let z=-75;z<85;z+=20){
+ for(let side of [-1,1]){
+  cube(.17,5,.17,black,side*10.5,2.5,z);
+  cube(1.1,.15,.25,black,side*10.9,5,z);
+  cube(.65,.2,.35,mat(0xffedb0),side*11.35,4.9,z);
+ }
+}
+
+// Palm trees
+function palm(x,z){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,5,7),mat(0x805532));
+ trunk.position.set(x,2.5,z);trunk.castShadow=true;scene.add(trunk);
+ for(let i=0;i<7;i++){
+  const a=i*Math.PI*2/7;
+  const leaf=new THREE.Mesh(new THREE.ConeGeometry(.42,4,5),green);
+  leaf.position.set(x+Math.cos(a)*1.1,5.2,z+Math.sin(a)*1.1);
+  leaf.rotation.z=-Math.cos(a)*.8;
+  leaf.rotation.x=Math.sin(a)*.8;
+  scene.add(leaf);
+ }
+}
+for(let z=-80;z<85;z+=19){palm(-12,z);palm(12,z+5);}
+
+// Danfo minibus
+const danfo=new THREE.Group();
+scene.add(danfo);
+function part(parent,w,h,d,material,x,y,z){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+part(danfo,2.7,1.5,5,yellow,0,1.2,0);
+part(danfo,2.5,.9,3.9,yellow,0,2.35,-.1);
+part(danfo,2.35,.8,3.65,glass,0,2.45,-.15);
+part(danfo,2.75,.15,5,black,0,.48,0);
+part(danfo,2.8,.18,1.2,black,0,1.1,2.45);
+part(danfo,2.8,.18,1.2,black,0,1.1,-2.45);
+// Front windscreen
+part(danfo,2.35,.8,.08,glass,0,2.42,2.01);
+part(danfo,.9,.24,.08,black,0,1.85,2.08);
+// Danfo lettering
+part(danfo,1.3,.25,.04,mat(0x161616),0,1.65,2.57);
+for(let x of [-1.42,1.42]){
+ for(let z of [-1.65,1.65]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.25,16),black);
+  wheel.rotation.z=Math.PI/2;wheel.position.set(x,.55,z);wheel.castShadow=true;danfo.add(wheel);
+ }
+}
+for(let x of [-.9,.9]){
+ part(danfo,.4,.25,.08,mat(0xfff1c0),x,1.2,2.56);
+ part(danfo,.4,.25,.08,mat(0xd51d16),x,1.2,-2.56);
+}
+danfo.position.set(4,0,7);
+danfo.rotation.y=-Math.PI/2;
+
+// Character
+const player=new THREE.Group();scene.add(player);
+const skin=mat(0x8b5738), shirt=mat(0x1873a4), trousers=mat(0x252b37);
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.38,.43,.95,12),shirt);
+body.position.y=1.15;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skin);
+head.position.y=1.9;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8),black);
+hair.scale.set(1,.45,1);hair.position.y=2.08;player.add(hair);
+for(let x of [-.2,.2]){
+ const leg=new THREE.Mesh(new THREE.BoxGeometry(.25,.75,.3),trousers);
+ leg.position.set(x,.42,0);player.add(leg);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.2,.75,.22),skin);
+ arm.position.set(x*2,1.2,0);player.add(arm);
+}
+player.position.set(-3,0,0);
+
+let driving=false,speed=0,steer=0;
+const keys={};
+const held={};
+function bind(id,key){
+ const el=document.getElementById(id);
+ el.addEventListener('pointerdown',e=>{e.preventDefault();held[key]=true;el.setPointerCapture(e.pointerId)});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])
+  el.addEventListener(ev,e=>{held[key]=false});
+}
+bind('up','forward');bind('down','back');
+bind('left','left');bind('right','right');
+bind('accelerate','gas');bind('brake','brake');
+bind('steerLeft','left');bind('steerRight','right');
+
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+
+const message=document.getElementById('message');
+const status=document.getElementById('status');
+const hint=document.getElementById('hint');
+const enter=document.getElementById('enter');
+const walkControls=document.getElementById('walkControls');
+const driveControls=document.getElementById('driveControls');
+const jump=document.getElementById('jump');
+
+enter.onclick=()=>{
+ const distance=player.position.distanceTo(danfo.position);
+ if(!driving&&distance<6){
+  driving=true;player.visible=false;
+  walkControls.style.display='none';
+  driveControls.style.display='flex';
+  jump.style.display='none';
+  enter.textContent='EXIT DANFO';
+  status.textContent='MODE: DRIVING';
+  message.textContent='Danfo ready! Drive around Lagos.';
+  hint.textContent='GAS to accelerate • BRAKE to slow down';
+ }else if(driving){
+  driving=false;player.visible=true;
+  player.position.copy(danfo.position);
+  player.position.x+=3;
+  player.rotation.y=danfo.rotation.y;
+  walkControls.style.display='grid';
+  driveControls.style.display='none';
+  jump.style.display='block';
+  enter.textContent='ENTER DANFO';
+  status.textContent='MODE: WALKING';
+  speed=0;
+  message.textContent='You have left the danfo.';
+ }
+};
+jump.onclick=()=>{
+ if(!driving) player.position.y=1.2;
+};
+
+let jumpVelocity=0;
+let last=performance.now();
+const clock=new THREE.Clock();
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ const forward=held.forward||keys.w||keys.arrowup;
+ const backward=held.back||keys.s||keys.arrowdown;
+ const left=held.left||keys.a||keys.arrowleft;
+ const right=held.right||keys.d||keys.arrowright;
+
+ if(driving){
+  if(held.gas||keys.w||keys.arrowup) speed=Math.min(speed+dt*9,19);
+  else if(held.brake||keys.s||keys.arrowdown) speed=Math.max(speed-dt*18,-5);
+  else speed*=Math.pow(.96,dt*60);
+  const turning=(right?1:0)-(left?1:0);
+  danfo.rotation.y-=turning*dt*(.8+Math.abs(speed)*.035);
+  danfo.position.x-=Math.sin(danfo.rotation.y)*speed*dt;
+  danfo.position.z-=Math.cos(danfo.rotation.y)*speed*dt;
+  danfo.position.x=THREE.MathUtils.clamp(danfo.position.x,-85,85);
+  danfo.position.z=THREE.MathUtils.clamp(danfo.position.z,-90,90);
+  status.textContent='MODE: DRIVING • '+Math.round(Math.abs(speed)*5)+' KM/H';
+ }else{
+  let movement=(forward?1:0)-(backward?1:0);
+  let turn=(right?1:0)-(left?1:0);
+  player.rotation.y-=turn*dt*2.2;
+  if(movement){
+   player.position.x-=Math.sin(player.rotation.y)*movement*dt*5;
+   player.position.z-=Math.cos(player.rotation.y)*movement*dt*5;
+  }
+  if(player.position.y>0||jumpVelocity>0){
+   player.position.y+=jumpVelocity*dt;
+   jumpVelocity-=13*dt;
+   if(player.position.y<0){player.position.y=0;jumpVelocity=0}
+  }
+  if(player.position.y===0&&movement) {
+   // simple walking motion
+   body.rotation.x=Math.sin(performance.now()*.012)*.06;
+  }
+  const distance=player.position.distanceTo(danfo.position);
+  enter.style.opacity=distance<6?'1':'.55';
+  if(distance<6){
+   message.textContent='Your yellow danfo is nearby!';
+   hint.textContent='Tap ENTER DANFO to start driving';
+  }else{
+   message.textContent='Explore the streets of Lagos.';
+   hint.textContent='Use the arrows to walk around';
+  }
+ }
+ const target=driving?danfo.position:player.position;
+ const angle=driving?danfo.rotation.y:player.rotation.y;
+ const cameraDistance=driving?10:8;
+ const desired=new THREE.Vector3(
+  target.x-Math.sin(angle)*cameraDistance,
+  target.y+(driving?5.2:4.2),
+  target.z-Math.cos(angle)*cameraDistance
+ );
+ camera.position.lerp(desired,1-Math.pow(.001,dt));
+ camera.lookAt(target.x,target.y+(driving?1.5:1.5),target.z);
+ renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
