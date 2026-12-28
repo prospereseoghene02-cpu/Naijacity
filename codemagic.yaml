@@ -1,4 +1,3 @@
-```yaml
 workflows:
   ios-naija-city:
     name: Naija City iOS
@@ -93,4 +92,3 @@ workflows:
     artifacts:
       - artifacts/**/*
       - extracted/NaijaCity/build/Logs/**/*.log
-```
