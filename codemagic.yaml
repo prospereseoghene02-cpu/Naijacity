@@ -1,81 +1,143 @@
 workflows:
   unity-ios-unsigned:
     name: Naija City Unity iOS (Unsigned)
-    max_build_duration: 60
+    max_build_duration: 120
     instance_type: mac_mini_m2
+
     environment:
       xcode: latest
       groups:
         - unity_credentials
       vars:
         UNITY_VERSION: "6000.0.23f1"
+        UNITY_HUB: "/Applications/Unity Hub.app/Contents/MacOS/Unity Hub"
         UNITY_BIN: "/Applications/Unity/Hub/Editor/6000.0.23f1/Unity.app/Contents/MacOS/Unity"
-        IOS_BUILD_DIR: "ios_build"
+        UNITY_IOS_DIR: "ios_build"
+        XCODE_PROJECT: "Unity-iPhone.xcodeproj"
+        XCODE_SCHEME: "Unity-iPhone"
+
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/Library
+
     scripts:
-      - name: Install Unity Editor & iOS Module
+      - name: Install Unity Editor and iOS Module
         script: |
           set -e
-          HUB="/Applications/Unity Hub.app/Contents/MacOS/Unity Hub"
-          if [ ! -x "$HUB" ]; then
-            echo "Unity Hub not found; checking /Applications:"
+
+          if [ ! -x "$UNITY_HUB" ]; then
+            echo "Unity Hub not found: $UNITY_HUB"
             ls -la /Applications
             exit 1
           fi
 
-          CHANGESET=$(sed -n 's/.*(\([^)]*\)).*/\1/p' ProjectSettings/ProjectVersion.txt | head -n 1)
-          if [ -n "$CHANGESET" ] && [ "$CHANGESET" != "000000000000" ]; then
-            "$HUB" -- --headless install -v "${UNITY_VERSION}" --changeset "${CHANGESET}"
-          else
-            "$HUB" -- --headless install -v "${UNITY_VERSION}"
+          if [ ! -f "ProjectSettings/ProjectVersion.txt" ]; then
+            echo "ProjectSettings/ProjectVersion.txt not found."
+            exit 1
           fi
-          "$HUB" -- --headless install-modules -v "${UNITY_VERSION}" -m ios || true
+
+          CHANGESET=$(sed -n 's/.*(\([^)]*\)).*/\1/p' ProjectSettings/ProjectVersion.txt | head -n 1)
+
+          if [ -n "$CHANGESET" ] && [ "$CHANGESET" != "000000000000" ]; then
+            "$UNITY_HUB" -- --headless install -v "$UNITY_VERSION" --changeset "$CHANGESET"
+          else
+            "$UNITY_HUB" -- --headless install -v "$UNITY_VERSION"
+          fi
+
+          "$UNITY_HUB" -- --headless install-modules -v "$UNITY_VERSION" -m ios
+
+          if [ ! -x "$UNITY_BIN" ]; then
+            echo "Unity Editor binary was not installed at $UNITY_BIN"
+            exit 1
+          fi
+
+          IOS_SUPPORT="$(dirname "$UNITY_BIN")/../Data/PlaybackEngines/iOSSupport"
+          IOS_SUPPORT="$(cd "$(dirname "$IOS_SUPPORT")" && pwd)/$(basename "$IOS_SUPPORT")"
+
+          if [ ! -d "$IOS_SUPPORT" ]; then
+            echo "ERROR: iOS Build Support directory not found: $IOS_SUPPORT"
+            find "$(dirname "$(dirname "$UNITY_BIN")")" -maxdepth 5 -iname '*iOS*' -print || true
+            exit 1
+          fi
+
+          echo "Unity and iOS module installed."
+          ls -la "$IOS_SUPPORT"
 
       - name: Activate Unity License
         script: |
           set -e
-          if [ ! -x "$UNITY_BIN" ]; then
-            echo "Unity binary missing at: $UNITY_BIN"
-            find /Applications -maxdepth 6 -name "Unity" -type f 2>/dev/null || true
-            exit 1
-          fi
 
           "$UNITY_BIN" -batchmode -quit -logFile - \
-            -serial "${UNITY_SERIAL}" \
-            -username "${UNITY_EMAIL}" \
-            -password "${UNITY_PASSWORD}"
+            -serial "$UNITY_SERIAL" \
+            -username "$UNITY_EMAIL" \
+            -password "$UNITY_PASSWORD"
 
-      - name: Compile & Export Unity iOS Xcode Project
+      - name: Compile and Export Unity iOS Xcode Project
         script: |
           set -e
+          set -o pipefail
+
+          mkdir -p "$CM_BUILD_DIR/$UNITY_IOS_DIR"
+
           "$UNITY_BIN" -batchmode -quit -nographics -logFile - \
-            -projectPath . \
-            -executeMethod BuildScript.BuildIos
+            -projectPath "$CM_BUILD_DIR" \
+            -executeMethod BuildScript.BuildIos \
+            2>&1 | tee "$CM_BUILD_DIR/$UNITY_IOS_DIR/UnityBuild.log"
+
+          if [ ! -d "$CM_BUILD_DIR/$UNITY_IOS_DIR/$XCODE_PROJECT" ]; then
+            echo "ERROR: Unity export did not create $UNITY_IOS_DIR/$XCODE_PROJECT"
+            exit 1
+          fi
 
       - name: Build Unsigned iOS App
         script: |
           set -e
-          cd "$IOS_BUILD_DIR"
+          set -o pipefail
+
+          cd "$CM_BUILD_DIR/$UNITY_IOS_DIR"
+
+          rm -rf "$CM_BUILD_DIR/$UNITY_IOS_DIR/NaijaCity.xcresult"
+
           xcodebuild \
-            -project Unity-iPhone.xcodeproj \
-            -scheme Unity-iPhone \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath "$CM_BUILD_DIR/build" \
+            -derivedDataPath "$CM_BUILD_DIR/ios_derived" \
+            -resultBundlePath "$CM_BUILD_DIR/$UNITY_IOS_DIR/NaijaCity.xcresult" \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build 2>&1 | tee "$CM_BUILD_DIR/$UNITY_IOS_DIR/xcodebuild.log"
 
-      - name: Package .app Artifact
+      - name: Package Unsigned iOS App
         script: |
           set -e
+
+          APP_PATH=$(find "$CM_BUILD_DIR/ios_derived/Build/Products/Release-iphoneos" \
+            -maxdepth 1 -type d -name "*.app" -print -quit)
+
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: No .app bundle found in Xcode build products."
+            exit 1
+          fi
+
           mkdir -p "$CM_BUILD_DIR/artifacts"
-          APP_PATH=$(find "$CM_BUILD_DIR/build" -type d -name "*.app" -print -quit)
-          ditto "$APP_PATH" "$CM_BUILD_DIR/artifacts/NaijaCity.app"
+
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$APP_PATH" \
+            "$CM_BUILD_DIR/artifacts/NaijaCity.app.zip"
 
       - name: Return Unity License
         script: |
           if [ -x "$UNITY_BIN" ]; then
-            "$UNITY_BIN" -batchmode -quit -returnlicense -logFile - || true
+            "$UNITY_BIN" -batchmode -quit -returnlicense \
+              -username "$UNITY_EMAIL" \
+              -password "$UNITY_PASSWORD" \
+              -logFile - || true
           fi
+
     artifacts:
-      - artifacts/**/*
-      - ios_build/build/Logs/**/*.log
+      - artifacts/NaijaCity.app.zip
+      - ios_build/UnityBuild.log
+      - ios_build/xcodebuild.log
+      - ios_build/NaijaCity.xcresult/**
+      - ios_derived/Logs/**/*.log
