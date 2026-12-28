@@ -1,0 +1,35 @@
+# Naija City — PlayCanvas Test
+
+This folder is the first browser-based PlayCanvas test for Naija City. It is separate from the existing Unity project files so the Unity C# work remains preserved.
+
+## What this test is for
+
+- Check that the PlayCanvas Engine loads in a modern mobile browser.
+- Test third-person follow camera and basic on-foot movement.
+- Test entering and exiting the original Gidi Cruiser blockout.
+- Test simple acceleration, braking, steering and touch controls.
+- Test the initial Lagos Island / Marina street layout and HUD.
+
+## Run it
+
+Serve this folder from a web server (do not open index.html as a local file). The page imports the pinned PlayCanvas Engine 2.24.2 module from jsDelivr.
+
+When GitHub Pages is enabled for this repository, the test page is intended to be available at:
+
+https://prospereseoghene02-cpu.github.io/Naijacity/
+
+The deployment workflow publishes only this playcanvas/ folder.
+
+## Controls
+
+Desktop: W A S D or arrow keys to move / drive; E or the on-screen button to enter or exit the Gidi Cruiser. While driving, W accelerates, S brakes/reverses, and A / D steer.
+
+Touch: drag the left virtual joystick to walk. Use the on-screen DRIVE, BRAKE, LEFT and RIGHT controls while in the SUV. Tap ENTER GIDI CRUISER / EXIT VEHICLE.
+
+## Scope and known limitations
+
+This is a GAMEPLAY GREYBOX, not the finished Naija City art build. The buildings, avatar and vehicles are procedural blockout geometry. This first pass does not yet include final character/vehicle assets, proper wheel suspension physics, traffic AI, collision response, mission scripting, interiors, audio, save data, multiplayer or production optimization.
+
+Next development passes should replace the blockout assets with original, detailed Nigerian environment and vehicle art, add a proper physics-based vehicle controller, and profile performance on iPad and lower-end phones.
+
+The Unity files in Assets/ are intentionally retained and are not loaded by this PlayCanvas test.
