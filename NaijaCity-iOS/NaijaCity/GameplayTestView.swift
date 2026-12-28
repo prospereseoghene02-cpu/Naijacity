@@ -67,7 +67,7 @@ struct GameplayTestView: View {
                         Circle()
                             .stroke(.white.opacity(0.20), lineWidth: 4)
                         Circle()
-                            .trim(from: 0, to: min(1, game.speedKmh / 220))
+                            .trim(from: 0, to: CGFloat(min(1, game.speedKmh / 220)))
                             .stroke(
                                 LinearGradient(
                                     colors: [Color.cyan, Color.mint],
