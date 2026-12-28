@@ -74,3 +74,18 @@ The simulator build is unsigned and produces an iOS Simulator app artifact. It v
 ## Current prototype limitations
 
 This remains an early native gameplay test, not the finished Naija City art build. The Cathedral, skyline and SUV are procedural placeholder geometry. The bridge builder is a single-span prototype, while the Third Mainland interchange is an early swept-mesh fallback. The content manager does not yet register imported assets with a production asset catalog or stream detailed traffic, pedestrians, missions, online networking, motion-captured animation, audio or the final world art.
+
+
+## AI traffic and collision promotion
+
+`TrafficManager.swift` adds a lightweight waypoint traffic prototype for the CMS and Lekki–Ikoyi approach:
+
+- Two opposing waypoint lanes based on the supplied CMS/bridge coordinates.
+- Eight active traffic cars by default, with a hard cap of sixteen.
+- Kinematic SceneKit bodies while following lanes.
+- Per-lane forward-gap checks and speed-limit-based target speeds.
+- Distance-based remote traffic repositioning.
+- SceneKit contact delegate hook that promotes a struck traffic car to a dynamic rigid body and applies an impact impulse.
+- A public `onTrafficImpact` callback on the gameplay controller for future character reaction, camera shake or damage systems.
+
+The HUD now reports active traffic and how many vehicles have been promoted to physics. The collision callback currently handles vehicle rigid-body response; it does not yet implement an active-ragdoll character reaction. Traffic paths are an initial CMS / Lekki–Ikoyi test route, not a complete national road graph.
