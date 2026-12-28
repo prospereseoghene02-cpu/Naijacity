@@ -179,6 +179,36 @@ public static class BuildScript
             playerController.SetCamera(camera.transform);
         }
 
+        NaijaCityDriverIK driverIK =
+            playerMarker.AddComponent<NaijaCityDriverIK>();
+
+        NaijaCityVehicleInteraction vehicleInteraction =
+            playerMarker.AddComponent<NaijaCityVehicleInteraction>();
+
+        CreatePrototypeVehicle();
+
+        SerializedObject interactionSerialized =
+            new SerializedObject(vehicleInteraction);
+
+        interactionSerialized.FindProperty("playerController")
+            .objectReferenceValue = playerController;
+        interactionSerialized.FindProperty("characterController")
+            .objectReferenceValue = characterController;
+        interactionSerialized.FindProperty("driverIK")
+            .objectReferenceValue = driverIK;
+
+        if (camera != null)
+        {
+            interactionSerialized.FindProperty("playerCamera")
+                .objectReferenceValue = camera;
+
+            interactionSerialized.FindProperty("thirdPersonCamera")
+                .objectReferenceValue = camera.GetComponent<NaijaCityThirdPersonCamera>();
+        }
+
+        interactionSerialized.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(vehicleInteraction);
+
         Light sun = FindObjectOfType<Light>();
         if (sun != null)
         {
@@ -193,6 +223,283 @@ public static class BuildScript
             "A temporary blockout scene was generated for build verification. " +
             "It is not the finished Lagos world and must later be replaced with the designed game scene."
         );
+    }
+
+    private static void CreatePrototypeVehicle()
+    {
+        const string profileDirectory = "Assets/_NaijaCity/VehicleProfiles";
+        const string profilePath = profileDirectory + "/GidiCruiser_Prototype.asset";
+
+        Directory.CreateDirectory(profileDirectory);
+        AssetDatabase.Refresh();
+
+        VehicleClassProfile profile =
+            AssetDatabase.LoadAssetAtPath<VehicleClassProfile>(profilePath);
+
+        if (profile == null)
+        {
+            profile = ScriptableObject.CreateInstance<VehicleClassProfile>();
+            profile.ApplyModelPreset(VehicleModel.GidiCruiser);
+            AssetDatabase.CreateAsset(profile, profilePath);
+        }
+        else
+        {
+            profile.ApplyModelPreset(VehicleModel.GidiCruiser);
+            EditorUtility.SetDirty(profile);
+        }
+
+        Material bodyMaterial = CreateMaterial(
+            "Prototype_GidiCruiser_Body",
+            new Color(0.035f, 0.045f, 0.055f)
+        );
+
+        Material glassMaterial = CreateMaterial(
+            "Prototype_GidiCruiser_Glass",
+            new Color(0.12f, 0.20f, 0.25f)
+        );
+
+        Material trimMaterial = CreateMaterial(
+            "Prototype_GidiCruiser_Trim",
+            new Color(0.035f, 0.035f, 0.04f)
+        );
+
+        Material tyreMaterial = CreateMaterial(
+            "Prototype_GidiCruiser_Tyres",
+            new Color(0.025f, 0.025f, 0.025f)
+        );
+
+        GameObject vehicleRoot = new GameObject("Gidi Cruiser - Drivable Prototype");
+        vehicleRoot.transform.position = new Vector3(0f, 1.17f, 17f);
+
+        Rigidbody rigidbody = vehicleRoot.AddComponent<Rigidbody>();
+        rigidbody.mass = profile.mass;
+        rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
+        rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        rigidbody.linearDamping = 0.04f;
+        rigidbody.angularDamping = 0.8f;
+
+        BoxCollider chassisCollider = vehicleRoot.AddComponent<BoxCollider>();
+        chassisCollider.center = new Vector3(0f, -0.15f, 0f);
+        chassisCollider.size = new Vector3(1.9f, 1.05f, 3.95f);
+
+        CreateVehicleVisual(
+            "Main Chassis",
+            PrimitiveType.Cube,
+            vehicleRoot.transform,
+            new Vector3(0f, -0.15f, 0f),
+            new Vector3(1.86f, 0.98f, 3.9f),
+            bodyMaterial
+        );
+
+        CreateVehicleVisual(
+            "Front Bonnet",
+            PrimitiveType.Cube,
+            vehicleRoot.transform,
+            new Vector3(0f, 0.22f, 1.18f),
+            new Vector3(1.78f, 0.30f, 1.35f),
+            bodyMaterial
+        );
+
+        CreateVehicleVisual(
+            "Cabin Glass Blockout",
+            PrimitiveType.Cube,
+            vehicleRoot.transform,
+            new Vector3(0f, 0.54f, -0.05f),
+            new Vector3(1.48f, 0.72f, 1.95f),
+            glassMaterial
+        );
+
+        CreateVehicleVisual(
+            "Front Bumper",
+            PrimitiveType.Cube,
+            vehicleRoot.transform,
+            new Vector3(0f, -0.32f, 2.0f),
+            new Vector3(1.92f, 0.22f, 0.20f),
+            trimMaterial
+        );
+
+        CreateVehicleVisual(
+            "Rear Bumper",
+            PrimitiveType.Cube,
+            vehicleRoot.transform,
+            new Vector3(0f, -0.32f, -2.0f),
+            new Vector3(1.92f, 0.22f, 0.20f),
+            trimMaterial
+        );
+
+        VehicleController vehicleController =
+            vehicleRoot.AddComponent<VehicleController>();
+
+        SerializedObject vehicleSerialized =
+            new SerializedObject(vehicleController);
+
+        vehicleSerialized.FindProperty("profile")
+            .objectReferenceValue = profile;
+
+        SerializedProperty wheelsProperty =
+            vehicleSerialized.FindProperty("wheels");
+
+        wheelsProperty.arraySize = 4;
+
+        float[] wheelX = { -0.86f, 0.86f, -0.86f, 0.86f };
+        float[] wheelZ = { 1.28f, 1.28f, -1.28f, -1.28f };
+
+        for (int i = 0; i < 4; i++)
+        {
+            bool isFront = i < 2;
+            bool isLeft = i == 0 || i == 2;
+
+            Transform suspensionPoint = new GameObject(
+                isFront
+                    ? (isLeft ? "Front Left Suspension" : "Front Right Suspension")
+                    : (isLeft ? "Rear Left Suspension" : "Rear Right Suspension")
+            ).transform;
+
+            suspensionPoint.SetParent(vehicleRoot.transform, false);
+            suspensionPoint.localPosition =
+                new Vector3(wheelX[i], -0.27f, wheelZ[i]);
+
+            GameObject wheelObject = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            wheelObject.name = isFront
+                ? (isLeft ? "Front Left Tyre" : "Front Right Tyre")
+                : (isLeft ? "Rear Left Tyre" : "Rear Right Tyre");
+
+            wheelObject.transform.SetParent(vehicleRoot.transform, false);
+            wheelObject.transform.localPosition =
+                new Vector3(wheelX[i], -0.75f, wheelZ[i]);
+            wheelObject.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            wheelObject.transform.localScale = new Vector3(0.78f, 0.25f, 0.78f);
+
+            Collider wheelCollider = wheelObject.GetComponent<Collider>();
+            if (wheelCollider != null)
+                Object.DestroyImmediate(wheelCollider);
+
+            wheelObject.GetComponent<Renderer>().sharedMaterial = tyreMaterial;
+
+            SerializedProperty wheelProperty =
+                wheelsProperty.GetArrayElementAtIndex(i);
+
+            wheelProperty.FindPropertyRelative("suspensionPoint")
+                .objectReferenceValue = suspensionPoint;
+
+            wheelProperty.FindPropertyRelative("wheelVisual")
+                .objectReferenceValue = wheelObject.transform;
+
+            wheelProperty.FindPropertyRelative("isFront").boolValue = isFront;
+            wheelProperty.FindPropertyRelative("isLeft").boolValue = isLeft;
+        }
+
+        vehicleSerialized.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(vehicleController);
+
+        Transform driverSeatAnchor = CreateAnchor(
+            "Driver Seat Anchor",
+            vehicleRoot.transform,
+            new Vector3(-0.48f, -0.22f, 0.20f)
+        );
+
+        Transform exitPoint = CreateAnchor(
+            "Driver Exit Point",
+            vehicleRoot.transform,
+            new Vector3(-1.9f, -0.05f, 0.15f)
+        );
+
+        Transform interiorCameraAnchor = CreateAnchor(
+            "Interior Camera Anchor",
+            vehicleRoot.transform,
+            new Vector3(-0.46f, 0.66f, 0.78f)
+        );
+
+        Transform steeringWheel = CreateAnchor(
+            "Steering Wheel Pivot",
+            vehicleRoot.transform,
+            new Vector3(-0.46f, 0.49f, 0.83f)
+        );
+
+        GameObject steeringWheelDisc =
+            GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        steeringWheelDisc.name = "Prototype Steering Wheel";
+        steeringWheelDisc.transform.SetParent(steeringWheel, false);
+        steeringWheelDisc.transform.localPosition = Vector3.zero;
+        steeringWheelDisc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        steeringWheelDisc.transform.localScale = new Vector3(0.28f, 0.025f, 0.28f);
+
+        Collider steeringCollider = steeringWheelDisc.GetComponent<Collider>();
+        if (steeringCollider != null)
+            Object.DestroyImmediate(steeringCollider);
+
+        steeringWheelDisc.GetComponent<Renderer>().sharedMaterial = trimMaterial;
+
+        Transform leftHandTarget = CreateAnchor(
+            "Left Hand IK Target",
+            steeringWheel,
+            new Vector3(-0.20f, 0.16f, 0f)
+        );
+
+        Transform rightHandTarget = CreateAnchor(
+            "Right Hand IK Target",
+            steeringWheel,
+            new Vector3(0.20f, 0.16f, 0f)
+        );
+
+        VehicleSeat seat = vehicleRoot.AddComponent<VehicleSeat>();
+        SerializedObject seatSerialized = new SerializedObject(seat);
+
+        seatSerialized.FindProperty("driverSeatAnchor")
+            .objectReferenceValue = driverSeatAnchor;
+        seatSerialized.FindProperty("exitPoint")
+            .objectReferenceValue = exitPoint;
+        seatSerialized.FindProperty("interiorCameraAnchor")
+            .objectReferenceValue = interiorCameraAnchor;
+        seatSerialized.FindProperty("steeringWheel")
+            .objectReferenceValue = steeringWheel;
+        seatSerialized.FindProperty("leftHandTarget")
+            .objectReferenceValue = leftHandTarget;
+        seatSerialized.FindProperty("rightHandTarget")
+            .objectReferenceValue = rightHandTarget;
+
+        seatSerialized.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(seat);
+    }
+
+    private static Transform CreateAnchor(
+        string anchorName,
+        Transform parent,
+        Vector3 localPosition
+    )
+    {
+        GameObject anchorObject = new GameObject(anchorName);
+        Transform anchor = anchorObject.transform;
+        anchor.SetParent(parent, false);
+        anchor.localPosition = localPosition;
+        anchor.localRotation = Quaternion.identity;
+        return anchor;
+    }
+
+    private static GameObject CreateVehicleVisual(
+        string objectName,
+        PrimitiveType primitiveType,
+        Transform parent,
+        Vector3 localPosition,
+        Vector3 localScale,
+        Material material
+    )
+    {
+        GameObject visual = GameObject.CreatePrimitive(primitiveType);
+        visual.name = objectName;
+        visual.transform.SetParent(parent, false);
+        visual.transform.localPosition = localPosition;
+        visual.transform.localScale = localScale;
+
+        Collider visualCollider = visual.GetComponent<Collider>();
+        if (visualCollider != null)
+            Object.DestroyImmediate(visualCollider);
+
+        Renderer renderer = visual.GetComponent<Renderer>();
+        if (renderer != null)
+            renderer.sharedMaterial = material;
+
+        return visual;
     }
 
     private static void CreateTemporaryBuilding(
