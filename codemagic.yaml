@@ -1,3 +1,4 @@
+```yaml
 workflows:
   ios-naija-city:
     name: Naija City iOS
@@ -13,21 +14,31 @@ workflows:
           set -e
           mkdir -p extracted artifacts
 
-          ZIP_FILE="NaijaCity-Updated-Project .zip"
+          ZIP_FILE="NaijaCity-Update.zip"
+
+          echo "Checking for project ZIP..."
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
             echo "Files in repository:"
-            ls -la
+            ls -lah
             exit 1
           fi
 
+          echo "ZIP found:"
+          ls -lh "$ZIP_FILE"
+
+          echo "Checking ZIP integrity..."
+          unzip -t "$ZIP_FILE"
+
+          echo "Extracting project..."
           unzip -q -o "$ZIP_FILE" -d extracted
 
           PROJECT_DIR="$PWD/extracted/NaijaCity"
 
           if [ ! -f "$PROJECT_DIR/project.yml" ]; then
             echo "ERROR: project.yml not found."
+            echo "Extracted files:"
             find extracted -maxdepth 5 -print
             exit 1
           fi
@@ -36,10 +47,12 @@ workflows:
 
       - name: Install XcodeGen
         script: |
+          set -e
           brew install xcodegen
 
       - name: Generate Xcode project
         script: |
+          set -e
           cd "$PWD/extracted/NaijaCity"
           xcodegen generate
 
@@ -64,7 +77,8 @@ workflows:
 
           PROJECT_DIR="$PWD/extracted/NaijaCity"
 
-          APP_PATH=$(find "$PROJECT_DIR/build" -type d -name "*.app" -print -quit)
+          APP_PATH=$(find "$PROJECT_DIR/build" \
+            -type d -name "*.app" -print -quit)
 
           if [ -z "$APP_PATH" ]; then
             echo "ERROR: No .app bundle was found."
@@ -79,3 +93,4 @@ workflows:
     artifacts:
       - artifacts/**/*
       - extracted/NaijaCity/build/Logs/**/*.log
+```
