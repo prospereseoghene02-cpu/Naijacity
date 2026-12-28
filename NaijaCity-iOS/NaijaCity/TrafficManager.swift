@@ -178,11 +178,13 @@ final class TrafficManager {
 
             let currentWaypoint = lane[vehicle.waypointIndex]
             let targetWaypoint = lane[nextIndex]
-            let currentPosition = vehicle.node.position
 
-            let dx = targetWaypoint.position.x - currentPosition.x
-            let dy = targetWaypoint.position.y - currentPosition.y
-            let dz = targetWaypoint.position.z - currentPosition.z
+            // Use the full fixed waypoint-to-waypoint length. Measuring from the
+            // moving car each frame would shorten the denominator and accelerate
+            // the vehicle unnaturally as it approaches the waypoint.
+            let dx = targetWaypoint.position.x - currentWaypoint.position.x
+            let dy = targetWaypoint.position.y - currentWaypoint.position.y
+            let dz = targetWaypoint.position.z - currentWaypoint.position.z
             let segmentLength = max(0.001, sqrt(dx * dx + dy * dy + dz * dz))
 
             let direction = SCNVector3(
