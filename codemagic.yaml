@@ -12,7 +12,7 @@ workflows:
         UNITY_BIN: "/Applications/Unity/Hub/Editor/6000.0.23f1/Unity.app/Contents/MacOS/Unity"
         IOS_BUILD_DIR: "ios_build"
     scripts:
-      - name: Install Unity Editor & iOS Module
+            - name: Install Unity Editor & iOS Module
         script: |
           set -e
           HUB="/Applications/Unity Hub.app/Contents/MacOS/Unity Hub"
