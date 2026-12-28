@@ -63,6 +63,20 @@ struct GameplayTestView: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 14)
 
+                if game.mode == .inVehicle {
+                    DrivingModeBar(
+                        cameraPreset: $game.cameraPreset,
+                        driveMode: $game.driveMode
+                    )
+                    .onChange(of: game.cameraPreset) { _, _ in
+                        game.applyCameraSettings()
+                    }
+                    .onChange(of: game.driveMode) { _, _ in
+                        game.applyCameraSettings()
+                    }
+                    .padding(.top, 8)
+                }
+
                 Spacer()
 
                 HStack(alignment: .bottom, spacing: 14) {
@@ -164,6 +178,8 @@ final class GameplayTestController: ObservableObject {
     @Published var speedKmh: Double = 0
     @Published var canEnterVehicle = false
     @Published var timeOfDay: TimeOfDay = .sunset
+    @Published var cameraPreset: CameraPreset = .chase
+    @Published var driveMode: DriveMode = .comfort
 
     var inputGas = false
     var inputBrake = false
@@ -190,6 +206,7 @@ final class GameplayTestController: ObservableObject {
         buildPlayer()
         buildGidiCruiser()
         applyLighting(for: timeOfDay)
+        applyCameraSettings()
 
         cameraNode.position = SCNVector3(4, 4.2, 11)
         cameraNode.look(at: SCNVector3(4, 1, 2))
@@ -293,6 +310,12 @@ final class GameplayTestController: ObservableObject {
             position: SCNVector3(0, -0.5, -38),
             color: asphalt
         )
+        if let roadMaterial = road.geometry?.firstMaterial {
+            roadMaterial.diffuse.contents = ProceduralTextures.asphaltTexture()
+            roadMaterial.diffuse.wrapS = .repeat
+            roadMaterial.diffuse.wrapT = .repeat
+            roadMaterial.diffuse.contentsTransform = SCNMatrix4MakeScale(1, 14, 1)
+        }
         road.physicsBody = SCNPhysicsBody(
             type: .static,
             shape: SCNPhysicsShape(geometry: road.geometry!, options: nil)
@@ -388,22 +411,10 @@ final class GameplayTestController: ObservableObject {
             facade: UIColor(red: 0.56, green: 0.52, blue: 0.44, alpha: 1)
         )
 
-        // A simple elevated bridge approach silhouette beyond the road.
-        box(
-            "Bridge approach deck",
-            size: SCNVector3(12, 0.8, 74),
-            position: SCNVector3(0, 5.2, -151),
-            color: UIColor(white: 0.34, alpha: 1)
-        )
-
-        for x: Float in [-6.3, 6.3] {
-            box(
-                "Bridge approach support",
-                size: SCNVector3(0.65, 5.5, 0.65),
-                position: SCNVector3(x, 2.1, -151),
-                color: UIColor(white: 0.62, alpha: 1)
-            )
-        }
+        // Reusable cable-stayed bridge span inspired by the Lekki–Ikoyi crossing.
+        let cableBridge = LagosBridgeBuilder.makeBridgeSpan(length: 140, width: 18)
+        cableBridge.position = SCNVector3(0, 5.2, -151)
+        scene.rootNode.addChildNode(cableBridge)
 
         for z in stride(from: -8, through: -130, by: -24) {
             buildPalm(at: SCNVector3(-16, 0, Float(z)))
@@ -440,6 +451,13 @@ final class GameplayTestController: ObservableObject {
             UIColor(red: 0.12, green: 0.24, blue: 0.31, alpha: 1),
             roughness: 0.24,
             metalness: 0.22
+        )
+        windowMaterial.diffuse.contents = ProceduralTextures.buildingWindowsTexture(nightGlow: true)
+        windowMaterial.emission.contents = UIColor(
+            red: 0.20,
+            green: 0.15,
+            blue: 0.07,
+            alpha: 1
         )
         for floor in 1...max(1, Int(height / 4)) {
             for column in 0..<4 {
@@ -657,9 +675,11 @@ final class GameplayTestController: ObservableObject {
         canEnterVehicle = mode == .onFoot && sqrt(dx * dx + dz * dz) < 5.4
 
         if mode == .inVehicle {
-            let engineForce: CGFloat = inputGas ? 9200 : 0
+            let engineForce: CGFloat =
+                (inputGas ? 9200 : 0) * driveMode.engineMultiplier
             let steeringAngle: CGFloat =
-                (inputLeft ? -0.38 : 0) + (inputRight ? 0.38 : 0)
+                ((inputLeft ? -1 : 0) + (inputRight ? 1 : 0))
+                * 0.38 * driveMode.steerScale
             let brakingForce: CGFloat = inputBrake ? 520 : 0
 
             // Positive engine force drives forward; negative force is reverse.
@@ -674,9 +694,7 @@ final class GameplayTestController: ObservableObject {
 
             speedKmh = Double(abs(physicsVehicle.speedInKilometersPerHour))
 
-            let cameraTarget = chassisNode.convertPosition(SCNVector3(0, 4.7, 11.8), to: nil)
-            cameraNode.position = lerp(from: cameraNode.position, to: cameraTarget, t: 0.12)
-            cameraNode.look(at: SCNVector3(carPosition.x, carPosition.y + 0.85, carPosition.z - 0.2))
+            updateVehicleCamera(smoothing: 0.12)
         } else {
             speedKmh = 0
 
@@ -705,6 +723,45 @@ final class GameplayTestController: ObservableObject {
             cameraNode.position = lerp(from: cameraNode.position, to: cameraTarget, t: 0.15)
             cameraNode.look(at: SCNVector3(playerPosition.x, playerPosition.y + 0.7, playerPosition.z))
         }
+    }
+
+    func applyCameraSettings() {
+        guard let camera = cameraNode.camera else { return }
+        let baseFOV = driveMode.fov
+        switch cameraPreset {
+        case .chase:
+            camera.fieldOfView = baseFOV
+        case .hood:
+            camera.fieldOfView = max(58, baseFOV - 2)
+        case .cockpit:
+            camera.fieldOfView = min(78, baseFOV + 3)
+        }
+    }
+
+    private func updateVehicleCamera(smoothing: Float) {
+        let cameraOffset: SCNVector3
+        let lookOffset: SCNVector3
+
+        switch cameraPreset {
+        case .chase:
+            cameraOffset = SCNVector3(0, 4.7, 11.8)
+            lookOffset = SCNVector3(0, 0.85, -0.2)
+        case .hood:
+            cameraOffset = SCNVector3(0, 2.05, -2.0)
+            lookOffset = SCNVector3(0, 1.8, -18)
+        case .cockpit:
+            cameraOffset = SCNVector3(0.48, 1.42, -0.12)
+            lookOffset = SCNVector3(0.48, 1.35, -24)
+        }
+
+        let targetPosition = chassisNode.convertPosition(cameraOffset, to: nil)
+        let targetLook = chassisNode.convertPosition(lookOffset, to: nil)
+        cameraNode.position = lerp(
+            from: cameraNode.position,
+            to: targetPosition,
+            t: smoothing
+        )
+        cameraNode.look(at: targetLook)
     }
 
     private func lerp(from: SCNVector3, to: SCNVector3, t: Float) -> SCNVector3 {
