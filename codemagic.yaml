@@ -51,8 +51,8 @@ workflows:
             exit 1
           fi
 
-          IOS_SUPPORT="$(dirname "$UNITY_BIN")/../Data/PlaybackEngines/iOSSupport"
-          IOS_SUPPORT="$(cd "$(dirname "$IOS_SUPPORT")" && pwd)/$(basename "$IOS_SUPPORT")"
+          UNITY_APP="/Applications/Unity/Hub/Editor/$UNITY_VERSION/Unity.app"
+          IOS_SUPPORT="$UNITY_APP/Contents/PlaybackEngines/iOSSupport"
 
           if [ ! -d "$IOS_SUPPORT" ]; then
             echo "ERROR: iOS Build Support directory not found: $IOS_SUPPORT"
@@ -78,6 +78,8 @@ workflows:
           set -o pipefail
 
           mkdir -p "$CM_BUILD_DIR/$UNITY_IOS_DIR"
+
+          cd "$CM_BUILD_DIR"
 
           "$UNITY_BIN" -batchmode -quit -nographics -logFile - \
             -projectPath "$CM_BUILD_DIR" \
