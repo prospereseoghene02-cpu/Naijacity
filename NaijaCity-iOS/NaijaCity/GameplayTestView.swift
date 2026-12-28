@@ -869,7 +869,7 @@ final class GameplayTestController: ObservableObject {
                     }
 
                     let bridge = LagosBridgeBuilder.makeBridgeSpan()
-                    bridge.position = SCNVector3(0, 0, 0)
+                    bridge.position = SCNVector3(0, 6, -175)
                     bridge.eulerAngles.x = -0.07
                     return bridge
                 }
@@ -891,7 +891,9 @@ final class GameplayTestController: ObservableObject {
                         return packed
                     }
 
-                    return ThirdMainlandInterchangeBuilder.makeInterchange()
+                    let interchange = ThirdMainlandInterchangeBuilder.makeInterchange()
+                    interchange.position = SCNVector3(0, 12, -430)
+                    return interchange
                 }
             )
         ]
