@@ -8,10 +8,10 @@ window.addEventListener("resize", () => app.resizeCanvas());
 app.start();
 
 app.scene.ambientLight = new pc.Color(0.42, 0.46, 0.54);
-app.scene.fog = pc.FOG_LINEAR;
-app.scene.fogColor = new pc.Color(0.55, 0.63, 0.72);
-app.scene.fogStart = 105;
-app.scene.fogEnd = 250;
+app.scene.fog.type = pc.FOG_LINEAR;
+app.scene.fog.color = new pc.Color(0.55, 0.63, 0.72);
+app.scene.fog.start = 105;
+app.scene.fog.end = 250;
 
 const mats = {};
 function material(name, r, g, b, roughness = 0.85, metalness = 0) {
