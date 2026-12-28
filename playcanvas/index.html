@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090e18">
+  <title>Naija City — PlayCanvas Test</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #090e18; touch-action: none; }
+    #application-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+    #hud { position: fixed; inset: 0; pointer-events: none; color: #f7f8fb; }
+    .topbar { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .brand { display: grid; gap: 3px; text-shadow: 0 2px 10px #000; }
+    .brand strong { font-size: 15px; letter-spacing: .18em; font-weight: 900; }
+    .brand span { color: #a8b4c8; font-size: 9px; letter-spacing: .22em; }
+    .status { min-width: 126px; padding: 9px 12px; border: 1px solid #ffffff28; border-radius: 12px; background: #09111dcc; backdrop-filter: blur(12px); text-align: right; }
+    .status small { display: block; color: #9caac0; font-size: 8px; letter-spacing: .16em; }
+    .status b { display: block; margin-top: 3px; color: #d9f99d; font-size: 11px; letter-spacing: .12em; }
+    .mission { position: absolute; top: 83px; left: 16px; max-width: min(320px, calc(100vw - 32px)); padding: 11px 13px; border: 1px solid #ffffff20; border-radius: 12px; background: #09111dc9; backdrop-filter: blur(10px); }
+    .mission small { display: block; margin-bottom: 5px; color: #d5a94c; font-size: 8px; letter-spacing: .2em; font-weight: 800; }
+    .mission strong { display: block; font-size: 11px; font-weight: 650; line-height: 1.4; }
+    .bottomStats { position: absolute; right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+    .stat { min-width: 86px; padding: 9px 11px; border: 1px solid #ffffff20; border-radius: 11px; background: #09111dcc; backdrop-filter: blur(10px); text-align: right; }
+    .stat small { display: block; color: #9caac0; font-size: 8px; letter-spacing: .12em; }
+    .stat b { display: block; margin-top: 2px; font-size: 14px; font-variant-numeric: tabular-nums; }
+    #toast { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -10px); opacity: 0; transition: .25s ease; padding: 10px 15px; border: 1px solid #e5bc684a; border-radius: 10px; background: #111827e8; color: #f8e6b4; font-size: 11px; font-weight: 700; letter-spacing: .08em; white-space: nowrap; }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #controls { position: fixed; inset: 0; pointer-events: none; }
+    #movePad { position: absolute; left: max(20px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; border: 1px solid #ffffff3d; background: #0b1424a8; pointer-events: auto; touch-action: none; box-shadow: 0 8px 28px #0005; }
+    #moveKnob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; border: 1px solid #ffffff66; background: #d9e7fa35; box-shadow: inset 0 0 18px #ffffff15; }
+    .controlBtn { min-width: 62px; height: 54px; padding: 0 13px; border: 1px solid #ffffff40; border-radius: 13px; background: #101b2dcc; color: #fff; font: inherit; font-size: 9px; font-weight: 900; letter-spacing: .1em; pointer-events: auto; touch-action: none; box-shadow: 0 6px 22px #0005; }
+    .controlBtn:active, .controlBtn.active { background: #d5a94c; color: #101520; border-color: #ffe2a0; }
+    #enterBtn { position: absolute; right: 16px; bottom: max(104px, calc(env(safe-area-inset-bottom) + 96px)); min-width: 138px; color: #f5d995; border-color: #d5a94c88; }
+    #driveControls { display: none; position: absolute; right: 16px; bottom: max(22px, env(safe-area-inset-bottom)); gap: 8px; align-items: flex-end; pointer-events: none; }
+    #driveControls .column { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+    #driveControls .controlBtn { min-width: 66px; }
+    #driveControls .accelerator { min-width: 78px; height: 68px; background: #244c3bdb; border-color: #84d6a9aa; }
+    #driveControls .brake { min-width: 78px; background: #572e36db; border-color: #f18d9aaa; }
+    .hint { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); color: #d7dfeb; font-size: 9px; letter-spacing: .08em; text-shadow: 0 2px 6px #000; text-align: center; white-space: nowrap; }
+    @media (min-width: 850px) {
+      #movePad { width: 112px; height: 112px; }
+      .mission { top: 88px; }
+      #driveControls .controlBtn { min-width: 76px; }
+    }
+    @media (max-width: 480px) {
+      .topbar { left: 12px; right: 12px; }
+      .mission { left: 12px; top: 77px; }
+      .bottomStats { right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); }
+      .stat { min-width: 76px; padding: 8px 9px; }
+      #movePad { width: 116px; height: 116px; }
+      #moveKnob { width: 44px; height: 44px; margin: -22px; }
+      #enterBtn { right: 12px; bottom: max(94px, calc(env(safe-area-inset-bottom) + 90px)); }
+      #driveControls { right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="application-canvas" aria-label="Naija City 3D test scene"></canvas>
+  <div id="hud">
+    <div class="topbar">
+      <div class="brand"><strong>NAIJA CITY</strong><span>LAGOS STORY MODE · PLAYTEST</span></div>
+      <div class="status"><small>PLAYER MODE</small><b id="modeText">ON FOOT</b></div>
+    </div>
+    <div class="mission"><small>FIRST PLAYTEST · MARINA RUN</small><strong id="objective">Walk to your Gidi Cruiser, enter it and drive towards Marina.</strong></div>
+    <div class="bottomStats">
+      <div class="stat"><small>WALLET</small><b>₦150,000</b></div>
+      <div class="stat"><small>SPEED</small><b><span id="speedText">0</span> <small style="display:inline">KM/H</small></b></div>
+    </div>
+    <div id="toast">WELCOME TO LAGOS ISLAND</div>
+  </div>
+  <div id="controls">
+    <div id="movePad" aria-label="Movement joystick"><div id="moveKnob"></div></div>
+    <button id="enterBtn" class="controlBtn" type="button">ENTER GIDI CRUISER</button>
+    <div id="driveControls">
+      <div class="column">
+        <button class="controlBtn" data-control="left" type="button">◀ LEFT</button>
+        <button class="controlBtn" data-control="right" type="button">RIGHT ▶</button>
+      </div>
+      <div class="column">
+        <button class="controlBtn brake" data-control="brake" type="button">BRAKE</button>
+        <button class="controlBtn accelerator" data-control="gas" type="button">DRIVE</button>
+      </div>
+    </div>
+    <div class="hint" id="hintText">WASD / ARROWS TO WALK · E TO ENTER · DRAG JOYSTICK ON TOUCH</div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
