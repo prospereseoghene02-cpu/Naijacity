@@ -96,7 +96,7 @@ public class NaijaCityThirdPersonCamera : MonoBehaviour
                 QueryTriggerInteraction.Ignore
             ))
         {
-            if (!hit.transform.IsChildOf(target))
+            if (hit.transform != target && !hit.transform.IsChildOf(target))
             {
                 desiredPosition = hit.point +
                     hit.normal * collisionPadding;
