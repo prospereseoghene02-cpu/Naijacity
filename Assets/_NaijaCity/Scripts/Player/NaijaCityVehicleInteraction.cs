@@ -7,6 +7,7 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
     [SerializeField] private NaijaCityPlayerController playerController;
     [SerializeField] private CharacterController characterController;
     [SerializeField] private NaijaCityDriverIK driverIK;
+    [SerializeField] private Transform placeholderVisualRoot;
 
     [Header("Camera References")]
     [SerializeField] private Camera playerCamera;
@@ -30,6 +31,8 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
     private float originalCapsuleHeight;
     private float originalCapsuleRadius;
     private Vector3 originalCapsuleCenter;
+    private Vector3 originalVisualLocalPosition;
+    private Vector3 originalVisualLocalScale;
 
     private Vector2 mobileDriveInput;
     private float mobileBrake;
@@ -57,6 +60,12 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
 
         if (thirdPersonCamera == null && playerCamera != null)
             thirdPersonCamera = playerCamera.GetComponent<NaijaCityThirdPersonCamera>();
+
+        if (placeholderVisualRoot != null)
+        {
+            originalVisualLocalPosition = placeholderVisualRoot.localPosition;
+            originalVisualLocalScale = placeholderVisualRoot.localScale;
+        }
 
         if (characterController != null)
         {
@@ -218,6 +227,16 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
         transform.localPosition = Vector3.zero;
         transform.localRotation = Quaternion.identity;
 
+        if (placeholderVisualRoot != null)
+        {
+            placeholderVisualRoot.localPosition = new Vector3(0f, 0.56f, 0f);
+            placeholderVisualRoot.localScale = new Vector3(
+                originalVisualLocalScale.x,
+                originalVisualLocalScale.y * 0.55f,
+                originalVisualLocalScale.z
+            );
+        }
+
         if (driverIK != null)
             driverIK.SetDrivingSeat(seat);
 
@@ -260,6 +279,12 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
 
         transform.SetParent(originalPlayerParent, true);
         transform.SetPositionAndRotation(exitPosition, exitRotation);
+
+        if (placeholderVisualRoot != null)
+        {
+            placeholderVisualRoot.localPosition = originalVisualLocalPosition;
+            placeholderVisualRoot.localScale = originalVisualLocalScale;
+        }
 
         if (characterController != null)
         {
