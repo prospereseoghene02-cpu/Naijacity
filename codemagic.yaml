@@ -39,12 +39,12 @@ workflows:
           CHANGESET=$(sed -n 's/.*(\([^)]*\)).*/\1/p' ProjectSettings/ProjectVersion.txt | head -n 1)
 
           if [ -n "$CHANGESET" ] && [ "$CHANGESET" != "000000000000" ]; then
-            "$UNITY_HUB" -- --headless install -v "$UNITY_VERSION" --changeset "$CHANGESET"
+            yes Y | "$UNITY_HUB" -- --headless install --version "$UNITY_VERSION" --changeset "$CHANGESET" -a arm64
           else
-            "$UNITY_HUB" -- --headless install -v "$UNITY_VERSION"
+            yes Y | "$UNITY_HUB" -- --headless install --version "$UNITY_VERSION" -a arm64
           fi
 
-          "$UNITY_HUB" -- --headless install-modules -v "$UNITY_VERSION" -m ios
+          yes Y | "$UNITY_HUB" -- --headless install-modules --version "$UNITY_VERSION" -m ios -a arm64
 
           if [ ! -x "$UNITY_BIN" ]; then
             echo "Unity Editor binary was not installed at $UNITY_BIN"
