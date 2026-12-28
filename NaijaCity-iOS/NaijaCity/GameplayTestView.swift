@@ -865,6 +865,8 @@ final class GameplayTestController: ObservableObject {
                             "lekki_ikoyi_bridge.usdz"
                         ]
                     ) {
+                        packed.position = SCNVector3(0, 6, -175)
+                        packed.eulerAngles.x = -0.07
                         return packed
                     }
 
@@ -888,6 +890,7 @@ final class GameplayTestController: ObservableObject {
                             "third_mainland_interchange.usdz"
                         ]
                     ) {
+                        packed.position = SCNVector3(0, 12, -430)
                         return packed
                     }
 
