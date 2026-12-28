@@ -141,17 +141,42 @@ public static class BuildScript
         }
 
         GameObject playerMarker = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        playerMarker.name = "Temporary Player Spawn Marker";
-        playerMarker.transform.position = new Vector3(0f, 1f, -8f);
+        playerMarker.name = "Naija City Player Prototype";
+        playerMarker.transform.position = new Vector3(0f, 0f, -8f);
         playerMarker.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
+
+        Collider temporaryCapsuleCollider = playerMarker.GetComponent<Collider>();
+        if (temporaryCapsuleCollider != null)
+            Object.DestroyImmediate(temporaryCapsuleCollider);
+
+        CharacterController characterController =
+            playerMarker.AddComponent<CharacterController>();
+        characterController.height = 2f;
+        characterController.radius = 0.38f;
+        characterController.center = new Vector3(0f, 1f, 0f);
+        characterController.stepOffset = 0.3f;
+        characterController.slopeLimit = 45f;
+        characterController.skinWidth = 0.08f;
+
+        NaijaCityPlayerController playerController =
+            playerMarker.AddComponent<NaijaCityPlayerController>();
 
         Camera camera = Camera.main;
         if (camera != null)
         {
-            camera.transform.position = new Vector3(0f, 27f, -48f);
-            camera.transform.rotation = Quaternion.Euler(25f, 0f, 0f);
+            camera.transform.position = new Vector3(0f, 2.8f, -13f);
+            camera.transform.rotation = Quaternion.Euler(12f, 0f, 0f);
             camera.fieldOfView = 60f;
             camera.farClipPlane = 500f;
+
+            NaijaCityThirdPersonCamera thirdPersonCamera =
+                camera.GetComponent<NaijaCityThirdPersonCamera>();
+
+            if (thirdPersonCamera == null)
+                thirdPersonCamera = camera.gameObject.AddComponent<NaijaCityThirdPersonCamera>();
+
+            thirdPersonCamera.SetTarget(playerMarker.transform);
+            playerController.SetCamera(camera.transform);
         }
 
         Light sun = FindObjectOfType<Light>();
