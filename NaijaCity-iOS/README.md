@@ -4,29 +4,56 @@ This folder contains the native SwiftUI + SceneKit project scaffold for Naija Ci
 
 ## Xcode project
 
-- Project: `NaijaCity.xcodeproj`
-- Scheme: `NaijaCity`
-- App entry: `NaijaCity/NaijaCityApp.swift`
-- Gameplay view: `NaijaCity/GameplayTestView.swift`
-- Bridge, camera and driving upgrades: `NaijaCity/LagosPrototypeUpgrades.swift`
-- Optional content storage: `NaijaCity/ContentPackManager.swift`
+- Project: NaijaCity.xcodeproj
+- Scheme: NaijaCity
+- App entry: NaijaCity/NaijaCityApp.swift
+- Gameplay view: NaijaCity/GameplayTestView.swift
+- Bridge, camera and driving upgrades: NaijaCity/LagosPrototypeUpgrades.swift
+- ZIP archive storage: NaijaCity/ContentPackManager.swift
+- Manifest file installer: NaijaCity/PackExtractor.swift
+- World-sector streaming: NaijaCity/SectorStreamer.swift
+- Streaming/storage HUD: NaijaCity/StreamingHUD.swift
 
-## Included gameplay systems
+## Included systems
 
-- CMS / Marina waterfront scene, lagoon and Cathedral-inspired landmark massing.
+- CMS / Marina waterfront scene, lagoon, Cathedral-inspired landmark massing and office blocks.
 - Procedural asphalt and building-window textures.
-- Procedural Lekki–Ikoyi-inspired cable bridge deck, twin pylons, guardrails and stay cables.
-- Gidi Cruiser-style SUV using `SCNPhysicsVehicle`.
+- Reusable Lekki–Ikoyi-inspired cable bridge deck, twin pylons, guardrails and stay cables.
+- Catmull–Rom swept road geometry for the Third Mainland interchange fallback.
+- Distance-based CMS, Lekki–Ikoyi and Third Mainland sector loading/unloading.
+- Hysteresis radii to avoid repeated load/unload cycles at sector boundaries.
+- Background sector asset construction with SceneKit graph attachment on the main queue.
+- Optional .scn and .usdz sector assets loaded from installed content-pack directories.
+- Gidi Cruiser-style SUV using SCNPhysicsVehicle.
 - On-foot Karo test character, entering/exiting and touch controls.
 - Day / Sunset / Night lighting.
 - Chase, Hood and Cockpit camera presets.
-- Comfort and Sport+ drive modes with different engine-force, steering and camera-FOV tuning.
+- Comfort and Sport+ drive modes.
+- Debug HUD showing resident sector IDs and installed pack storage against a 16 GB planning ceiling.
 
-The bridge builder creates a reusable SceneKit node group. The current scene places one span on the CMS approach; it is not yet the complete Lekki–Ikoyi bridge or Third Mainland interchange network.
+## Content packs and installation
 
-## Optional content budget
+ContentPackManager.swift stores optional ZIP archives in Application Support and checks HTTPS, HTTP status, expected size and an optional SHA-256 checksum. It can report total installed file bytes.
 
-The current planning ceiling is approximately **16 GB installed game content**, not 16 GB of active RAM. Keep the initial app bundle lean and download optional content after installation.
+PackExtractor.swift provides the zero-third-party-library manifest file installer. The manifest lists each file (for example, cms_block.scn, lekki_ikoyi_bridge.usdz, textures or audio) with an HTTPS URL, expected byte count and optional SHA-256. Files are downloaded into a staging directory and the pack is swapped into place only after all entries validate. Relative paths are checked to prevent path traversal.
+
+Important: iOS Foundation does not provide a ZIP extraction API. The manifest installer does not unzip a pack.zip; it downloads individual files directly. If we later choose zipped packs, add a reviewed ZIP library such as ZIPFoundation, or extract assets before hosting them as individual manifest entries.
+
+The HUD reads the installed byte count at startup and shows resident sector names during gameplay. Call refreshInstalledPackStorage() after a pack installation to refresh the displayed storage amount. The progress callback reports completed file transfers, not byte-by-byte network progress.
+
+## Sector definitions
+
+| Sector | Pack ID | Load radius | Unload radius | Fallback |
+|---|---|---:|---:|---|
+| CMS core | lagos_cms_pack_v1 | 240 m | 320 m | Lightweight CMS block details |
+| Lekki–Ikoyi span | bridge_arteries_v1 | 260 m | 350 m | Procedural cable-stayed bridge |
+| Third Mainland interchange | third_mainland_pack_v1 | 320 m | 420 m | Curved multi-level ramp mesh |
+
+The bridge and interchange sector roots are positioned at their world centres. Downloaded scene files are expected to be authored around a local origin.
+
+## Content-size planning
+
+The planning ceiling is approximately **16 GB of installed game content**, not 16 GB of active RAM. Sector streaming and LODs remain necessary.
 
 | Content bucket | Planning range |
 |---|---:|
@@ -36,20 +63,14 @@ The current planning ceiling is approximately **16 GB installed game content**, 
 | Audio and radio stems | 2.5–4.0 GB |
 | Weather, skies and VFX | 1.5–2.5 GB |
 
-These ranges total approximately 11.3–17.8 GB. The upper ends cannot all be selected together under a 16 GB ceiling; the final pack catalog must be budgeted and trimmed to stay within the cap. Downloaded content is separate from active memory use, so sector streaming and LODs remain necessary.
-
-## ContentPackManager
-
-`ContentPackManager.swift` stores optional ZIP archives under the app's Application Support directory. It requires HTTPS, checks HTTP success, verifies the expected file size, optionally verifies a SHA-256 checksum, stages a replacement before replacing an older archive, and reports start/completion through its progress callback.
-
-Important: this manager currently **downloads and stores verified ZIP archives**. It does not yet extract them, register their assets with SceneKit, or stream sectors into the running scene. Those are separate content-loader tasks. The progress callback reports start and successful completion, not continuous byte-by-byte progress.
+The maximum values total 17.8 GB, so the final optional pack catalogue must be trimmed or made mutually optional to remain below the 16 GB ceiling.
 
 ## Codemagic
 
-The root `codemagic.yaml` retains the older Unity workflow and adds a separate native iOS Simulator build workflow named `naijacity-swift-ios-simulator`.
+The root codemagic.yaml retains the older Unity workflow and adds a separate native iOS Simulator build workflow named naijacity-swift-ios-simulator.
 
-The simulator build is unsigned and produces an iOS Simulator app artifact. It verifies compilation in Codemagic when run, but it is not an installable iPad IPA. Installing on a physical iPad requires a correctly signed iOS app.
+The simulator build is unsigned and produces an iOS Simulator app artifact. It verifies compilation when run in Codemagic, but it is not an installable iPad IPA. Installing on a physical iPad requires a correctly signed iOS app.
 
 ## Current prototype limitations
 
-This remains an early native gameplay test, not the finished Naija City art build. The Cathedral, skyline and SUV are procedural placeholder geometry. The bridge is a single prototype span, not a complete bridge/interchange network. The project does not yet include final vehicle models, detailed interiors, production road splines, traffic AI, pedestrian AI, missions, motion-captured animation, audio, online networking or production-grade world streaming.
+This remains an early native gameplay test, not the finished Naija City art build. The Cathedral, skyline and SUV are procedural placeholder geometry. The bridge builder is a single-span prototype, while the Third Mainland interchange is an early swept-mesh fallback. The content manager does not yet register imported assets with a production asset catalog or stream detailed traffic, pedestrians, missions, online networking, motion-captured animation, audio or the final world art.
