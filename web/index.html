@@ -3,19 +3,19 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>NAIJA CITY - Lagos Open World</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#91c6e2;font-family:Arial,sans-serif;touch-action:none}
 canvas{display:block}
 #hud{position:fixed;inset:0;pointer-events:none;color:white}
-#brand{position:absolute;top:15px;left:16px;font-size:23px;font-weight:900;text-shadow:2px 3px 6px #000}
+#brand{position:absolute;top:max(15px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));font-size:23px;font-weight:900;text-shadow:2px 3px 6px #000}
 #subtitle{font-size:10px;letter-spacing:3px;color:#ffd447}
-#status{position:absolute;right:14px;top:15px;background:#101b26dd;padding:11px 14px;border-radius:9px;font-size:12px}
-#message{position:absolute;top:75px;left:50%;transform:translateX(-50%);background:#101b26dd;padding:10px 15px;border-radius:8px;font-size:12px;text-align:center}
-#hint{position:absolute;bottom:155px;left:50%;transform:translateX(-50%);background:#101b26dd;padding:8px 12px;border-radius:8px;font-size:11px;white-space:nowrap}
-#controls{position:absolute;bottom:20px;left:0;right:0;padding:0 18px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#status{position:absolute;right:max(24px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));background:#101b26dd;padding:11px 14px;border-radius:9px;font-size:12px;max-width:65%;text-align:center}
+#message{position:absolute;top:85px;left:50%;transform:translateX(-50%);background:#101b26dd;padding:10px 15px;border-radius:8px;font-size:12px;text-align:center;max-width:90%;white-space:nowrap}
+#hint{position:absolute;bottom:165px;left:50%;transform:translateX(-50%);background:#101b26dd;padding:8px 12px;border-radius:8px;font-size:11px;white-space:nowrap}
+#controls{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:0;right:0;padding:0 22px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
 #joystick{width:132px;height:132px;border-radius:50%;background:#101b2655;border:2px solid #ffffff77;position:relative;pointer-events:auto;touch-action:none;box-shadow:inset 0 0 15px #0005}
 #joystick:after{content:"";position:absolute;left:50%;top:50%;width:72px;height:72px;transform:translate(-50%,-50%);border:1px solid #ffffff22;border-radius:50%}
 #knob{position:absolute;width:55px;height:55px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#ffffffbb,#82909a99);border:2px solid #ffffffbb;box-shadow:0 4px 12px #0008;pointer-events:none}
@@ -25,16 +25,21 @@ canvas{display:block}
 #driveControls{display:none;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:210px}
 #driveControls button{width:57px;height:57px;border-radius:50%;background:#101b26dd;border:1px solid white;color:white;font-weight:bold;font-size:11px;touch-action:none}
 button:active{background:#dca500!important;color:#111!important}
-@media(max-width:430px){
-#brand{font-size:19px}
-#joystick{width:120px;height:120px}
-#knob{width:51px;height:51px}
-#driveControls button{width:52px;height:52px}
+@media(max-width:600px){
+ #brand{font-size:19px}
+ #status{font-size:10px;padding:9px}
+ #joystick{width:115px;height:115px}
+ #knob{width:49px;height:49px}
+ #driveControls button{width:50px;height:50px}
+ #controls{padding:0 13px}
+}
+@media(min-width:700px){
+ #controls{padding-left:35px;padding-right:35px}
+ #joystick{width:145px;height:145px}
 }
 </style>
 </head>
 <body>
-
 <div id="hud">
  <div id="brand">NAIJA CITY<div id="subtitle">LAGOS • OPEN WORLD</div></div>
  <div id="status">MODE: WALKING</div>
@@ -114,6 +119,38 @@ function cylinder(parent,r1,r2,h,material,x,y,z,segments=12){
  return m;
 }
 
+/* WORLD COLLISION DATA */
+const buildingColliders=[];
+const cameraObstacles=[];
+
+function addBuildingCollider(x,z,w,d,h){
+ buildingColliders.push({x,z,halfW:w/2,halfD:d/2});
+ const obstacle=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  new THREE.MeshBasicMaterial({visible:false})
+ );
+ obstacle.position.set(x,h/2,z);
+ scene.add(obstacle);
+ cameraObstacles.push(obstacle);
+}
+
+function collidesAt(x,z,radius=.8){
+ for(const b of buildingColliders){
+  const closestX=THREE.MathUtils.clamp(x,b.x-b.halfW,b.x+b.halfW);
+  const closestZ=THREE.MathUtils.clamp(z,b.z-b.halfD,b.z+b.halfD);
+  const dx=x-closestX,dz=z-closestZ;
+  if(dx*dx+dz*dz<radius*radius)return true;
+ }
+ return false;
+}
+
+function moveWithCollision(object,dx,dz,radius){
+ const nextX=object.position.x+dx;
+ const nextZ=object.position.z+dz;
+ if(!collidesAt(nextX,object.position.z,radius))object.position.x=nextX;
+ if(!collidesAt(object.position.x,nextZ,radius))object.position.z=nextZ;
+}
+
 /* LAGOS ROAD */
 box(scene,260,.5,280,mat(0x667d4b),0,-.4,0);
 box(scene,18,.16,250,asphalt,0,-.02,0);
@@ -122,7 +159,6 @@ box(scene,2,.2,250,concrete,-10,.03,0);
 box(scene,2,.2,250,concrete,10,.03,0);
 
 for(let z=-120;z<125;z+=11)box(scene,.15,.025,4.8,lineMat,0,.08,z);
-
 for(const side of [-1,1]){
  box(scene,.22,.25,245,mat(0x44494b),side*11.15,.1,0);
  for(let z=-115;z<120;z+=3)
@@ -136,6 +172,8 @@ function makeBuilding(x,z,w,d,h,color){
  const group=new THREE.Group();
  scene.add(group);
  group.position.set(x,0,z);
+ addBuildingCollider(x,z,w,d,h);
+
  box(group,w,h,d,mat(color),0,h/2,0);
  box(group,w+.5,.35,d+.5,mat(0x45494b),0,h+.18,0);
 
@@ -161,13 +199,12 @@ for(let i=0;i<17;i++){
 makeBuilding(-30,-5,15,17,35,0xb5bcb9);
 makeBuilding(31,18,17,15,43,0xc5c8c5);
 
-/* LAGOS LANDMARKS */
+/* LANDMARKS */
 function glassTower(x,z,w,d,h,color){
  const g=new THREE.Group();
  scene.add(g);
  g.position.set(x,0,z);
- const facade=mat(color,.2,.35);
- box(g,w,h,d,facade,0,h/2,0);
+ box(g,w,h,d,mat(color,.2,.35),0,h/2,0);
  for(let y=2;y<h;y+=2.5)box(g,w+.1,.1,d+.1,mat(0x283c46),0,y,0);
  for(let xx=-w/2+.7;xx<w/2;xx+=1.5)
   box(g,.08,h,d+.12,mat(0x354c57),xx,h/2,0);
@@ -253,7 +290,7 @@ for(const side of [-1,1]){
  }
 }
 
-/* PALM TREES AND LIGHTS */
+/* PALMS AND STREETLIGHTS */
 function palm(x,z){
  const g=new THREE.Group();
  scene.add(g);
@@ -287,14 +324,10 @@ function makeCar(x,z,color){
  box(g,1.7,.7,2.1,glass,0,1.5,-.1);
  box(g,2.12,.15,3.9,black,0,.48,0);
  for(const sx of [-1,1]){
-  for(const sz of [-1.25,1.25]){
-   const wheel=cylinder(g,.42,.42,.25,rubber,sx*1.08,.48,sz,16);
+  for(const sz of [-1,1]){
+   const wheel=cylinder(g,.42,.42,.25,rubber,sx*1.08,.48,sz*1.25,16);
    wheel.rotation.z=Math.PI/2;
   }
- }
- for(const sx of [-.7,.7]){
-  box(g,.38,.2,.08,mat(0xffefc4),sx,1,2.03);
-  box(g,.38,.2,.08,mat(0xb51f18),sx,1,-2.03);
  }
  return g;
 }
@@ -431,7 +464,7 @@ for(let i=0;i<18;i++){
  pedestrians.push(person);
 }
 
-/* KARO - REDESIGNED BLACK NIGERIAN PLAYER CHARACTER */
+/* KARO - BLUE-SHIRTED PLAYER */
 const player=new THREE.Group();
 scene.add(player);
 
@@ -465,12 +498,10 @@ function playerCapsule(parent,r,length,material,x,y,z){
  return mesh;
 }
 
-// Body and torso
 playerSphere(player,.29,.23,.19,trousers,0,.91,0);
-playerSphere(player,.39,.48,.24,playerShirt,0,1.43,0);
+const playerTorso=playerSphere(player,.39,.48,.24,playerShirt,0,1.43,0);
 playerCapsule(player,.105,.19,playerSkin,0,1.87,0);
 
-// Head
 const head=new THREE.Group();
 head.position.set(0,2.15,0);
 player.add(head);
@@ -479,28 +510,22 @@ playerSphere(head,.205,.16,.21,skinLight,0,-.14,.035);
 playerSphere(head,.085,.085,.055,playerSkin,-.19,-.035,.16);
 playerSphere(head,.085,.085,.055,playerSkin,.19,-.035,.16);
 
-// Ears
 for(const side of [-1,1]){
  playerSphere(head,.055,.09,.045,skinLight,side*.255,-.015,0);
  playerSphere(head,.025,.05,.025,skinDark,side*.275,-.015,.025);
 }
-
-// Nose
 playerSphere(head,.052,.105,.075,skinLight,0,-.015,.235);
 playerSphere(head,.07,.035,.055,playerSkin,0,-.07,.25);
 
-// Eyes and eyebrows
 for(const side of [-1,1]){
  playerSphere(head,.057,.035,.025,eyeWhite,side*.095,.065,.205);
  playerSphere(head,.022,.025,.014,iris,side*.095,.065,.229);
  playerSphere(head,.07,.018,.025,playerHair,side*.095,.12,.21);
 }
-
-// Mouth
 playerSphere(head,.065,.018,.018,mouthMat,0,-.15,.218);
 playerSphere(head,.07,.012,.018,skinLight,0,-.17,.22);
 
-// Short afro hairstyle
+/* SHORT AFRO */
 playerSphere(head,.265,.19,.245,playerHair,0,.245,-.015);
 playerSphere(head,.245,.065,.24,playerHair,0,.145,.015);
 for(let i=0;i<17;i++){
@@ -509,9 +534,8 @@ for(let i=0;i<17;i++){
   Math.cos(angle)*.22,.24+Math.sin(i*2.3)*.035,Math.sin(angle)*.19);
 }
 
-// Arms and legs
-const arms=[];
-const legs=[];
+/* PLAYER LIMBS */
+const arms=[],legs=[];
 for(const side of [-1,1]){
  const shoulder=new THREE.Group();
  shoulder.position.set(side*.37,1.68,0);
@@ -634,7 +658,7 @@ jump.onclick=()=>{
  if(!driving&&player.position.y===0)jumpVelocity=7;
 };
 
-/* UPDATE TRAFFIC */
+/* TRAFFIC */
 function updateTraffic(dt){
  for(const vehicle of traffic){
   const car=vehicle.mesh;
@@ -644,7 +668,7 @@ function updateTraffic(dt){
  }
 }
 
-/* UPDATE PEDESTRIANS */
+/* PEDESTRIAN ANIMATION */
 function updatePedestrians(dt,time){
  for(const person of pedestrians){
   const phase=time*person.userData.speed+person.userData.phase;
@@ -659,9 +683,16 @@ function updatePedestrians(dt,time){
  }
 }
 
+/* CAMERA COLLISION */
+const cameraLook=new THREE.Vector3();
+const cameraOrigin=new THREE.Vector3();
+const cameraDesired=new THREE.Vector3();
+const cameraDirection=new THREE.Vector3();
+const cameraRaycaster=new THREE.Raycaster();
+const cameraMinHeight=1.1;
+
 /* GAME LOOP */
 const clock=new THREE.Clock();
-const cameraLook=new THREE.Vector3();
 
 function animate(){
  requestAnimationFrame(animate);
@@ -678,8 +709,19 @@ function animate(){
 
   const turn=(held.right||keys.d?1:0)-(held.left||keys.a?1:0);
   danfo.rotation.y-=turn*dt*(.65+Math.abs(speed)*.035);
-  danfo.position.x-=Math.sin(danfo.rotation.y)*speed*dt;
-  danfo.position.z-=Math.cos(danfo.rotation.y)*speed*dt;
+
+  const oldX=danfo.position.x,oldZ=danfo.position.z;
+  moveWithCollision(
+   danfo,
+   -Math.sin(danfo.rotation.y)*speed*dt,
+   -Math.cos(danfo.rotation.y)*speed*dt,
+   1.65
+  );
+  if(Math.abs(danfo.position.x-oldX)<.0001&&
+     Math.abs(danfo.position.z-oldZ)<.0001){
+   speed=0;
+  }
+
   danfo.position.x=THREE.MathUtils.clamp(danfo.position.x,-85,85);
   danfo.position.z=THREE.MathUtils.clamp(danfo.position.z,-125,125);
   status.textContent='MODE: DRIVING • '+Math.round(Math.abs(speed)*5)+' KM/H';
@@ -704,13 +746,18 @@ function animate(){
    player.rotation.y+=difference*Math.min(1,dt*12);
    const running=keys.shift?1.7:1;
    const moveSpeed=5.2*running*magnitude;
-   player.position.x+=worldX*moveSpeed*dt;
-   player.position.z+=worldZ*moveSpeed*dt;
+   moveWithCollision(
+    player,
+    worldX*moveSpeed*dt,
+    worldZ*moveSpeed*dt,
+    .55
+   );
    walkTime+=dt*11*running;
   }
 
   player.position.x=THREE.MathUtils.clamp(player.position.x,-95,95);
   player.position.z=THREE.MathUtils.clamp(player.position.z,-125,125);
+
   player.position.y+=jumpVelocity*dt;
   jumpVelocity-=18*dt;
   if(player.position.y<0){player.position.y=0;jumpVelocity=0;}
@@ -720,6 +767,14 @@ function animate(){
   legs[1].rotation.x=-swing;
   arms[0].rotation.x=-swing*.65;
   arms[1].rotation.x=swing*.65;
+
+  /* IDLE AND WALKING BODY BOB */
+  const moving=magnitude>.08;
+  const bodyBob=moving
+   ?Math.abs(Math.sin(walkTime*2))*.035
+   :Math.sin(time*1.8)*.012;
+  playerTorso.position.y=1.43+bodyBob;
+  head.position.y=2.15+bodyBob;
 
   const distance=player.position.distanceTo(danfo.position);
   enter.style.opacity=distance<6?'1':'.55';
@@ -732,18 +787,44 @@ function animate(){
   }
  }
 
- /* THIRD-PERSON CAMERA */
+ /* THIRD-PERSON CAMERA WITH WALL COLLISION */
  const target=driving?danfo.position:player.position;
  const angle=driving?danfo.rotation.y:player.rotation.y;
  const distance=driving?11:8;
- const desired=new THREE.Vector3(
+
+ cameraOrigin.set(
+  target.x,
+  target.y+(driving?2.2:2.15),
+  target.z
+ );
+
+ cameraDesired.set(
   target.x-Math.sin(angle)*distance,
   target.y+(driving?5.4:4.5),
   target.z-Math.cos(angle)*distance
  );
- camera.position.lerp(desired,1-Math.pow(.001,dt));
+
+ cameraDirection.subVectors(cameraDesired,cameraOrigin);
+ const desiredDistance=cameraDirection.length();
+ cameraDirection.normalize();
+
+ cameraRaycaster.set(cameraOrigin,cameraDirection);
+ cameraRaycaster.far=desiredDistance;
+ const hits=cameraRaycaster.intersectObjects(cameraObstacles,false);
+
+ if(hits.length){
+  const safeDistance=Math.max(.8,hits[0].distance-.45);
+  cameraDesired.copy(cameraOrigin).addScaledVector(
+   cameraDirection,safeDistance
+  );
+ }
+
+ cameraDesired.y=Math.max(cameraMinHeight,cameraDesired.y);
+ camera.position.lerp(cameraDesired,1-Math.pow(.001,dt));
+
  cameraLook.set(target.x,target.y+1.35,target.z);
  camera.lookAt(cameraLook);
+
  renderer.render(scene,camera);
 }
 animate();
