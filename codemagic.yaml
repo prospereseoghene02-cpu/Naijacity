@@ -12,34 +12,48 @@ workflows:
         UNITY_BIN: "/Applications/Unity/Hub/Editor/6000.0.23f1/Unity.app/Contents/MacOS/Unity"
         IOS_BUILD_DIR: "ios_build"
     scripts:
+      - name: Install Unity Editor & iOS Module
+        script: |
+          set -e
+          HUB="/Applications/Unity Hub.app/Contents/MacOS/Unity Hub"
+          if [ ! -x "$HUB" ]; then
+            echo "Unity Hub not found; checking /Applications:"
+            ls -la /Applications
+            exit 1
+          fi
+
+          CHANGESET=$(sed -n 's/.*(\([^)]*\)).*/\1/p' ProjectSettings/ProjectVersion.txt | head -n 1)
+          if [ -n "$CHANGESET" ] && [ "$CHANGESET" != "000000000000" ]; then
+            "$HUB" -- --headless install -v "${UNITY_VERSION}" --changeset "${CHANGESET}"
+          else
+            "$HUB" -- --headless install -v "${UNITY_VERSION}"
+          fi
+          "$HUB" -- --headless install-modules -v "${UNITY_VERSION}" -m ios || true
+
       - name: Activate Unity License
         script: |
-          DEFAULT_UNITY="/Applications/Unity/Unity.app/Contents/MacOS/Unity"
-          if [ ! -x "$DEFAULT_UNITY" ]; then
-            DEFAULT_UNITY=$(find /Applications -maxdepth 4 -name Unity -type f -perm +111 | head -n 1)
+          set -e
+          if [ ! -x "$UNITY_BIN" ]; then
+            echo "Unity binary missing at: $UNITY_BIN"
+            find /Applications -maxdepth 6 -name "Unity" -type f 2>/dev/null || true
+            exit 1
           fi
-          "$DEFAULT_UNITY" -batchmode -quit -logFile - \
+
+          "$UNITY_BIN" -batchmode -quit -logFile - \
             -serial "${UNITY_SERIAL}" \
             -username "${UNITY_EMAIL}" \
             -password "${UNITY_PASSWORD}"
 
-      - name: Install Unity Editor & iOS Module
-        script: |
-          CHANGESET=$(sed -n 's/.*(\([^)]*\)).*/\1/p' ProjectSettings/ProjectVersion.txt | head -n 1)
-          HUB="/Applications/Unity Hub.app/Contents/MacOS/Unity Hub"
-          if [ -n "$CHANGESET" ] && [ "$CHANGESET" != "000000000000" ]; then
-            "$HUB" -- --headless install -v "${UNITY_VERSION}" --changeset "${CHANGESET}"
-          fi
-          "$HUB" -- --headless install-modules -v "${UNITY_VERSION}" -m ios || true
-
       - name: Compile & Export Unity iOS Xcode Project
         script: |
+          set -e
           "$UNITY_BIN" -batchmode -quit -nographics -logFile - \
             -projectPath . \
             -executeMethod BuildScript.BuildIos
 
       - name: Build Unsigned iOS App
         script: |
+          set -e
           cd "$IOS_BUILD_DIR"
           xcodebuild \
             -project Unity-iPhone.xcodeproj \
@@ -52,13 +66,16 @@ workflows:
 
       - name: Package .app Artifact
         script: |
+          set -e
           mkdir -p "$CM_BUILD_DIR/artifacts"
           APP_PATH=$(find "$CM_BUILD_DIR/build" -type d -name "*.app" -print -quit)
           ditto "$APP_PATH" "$CM_BUILD_DIR/artifacts/NaijaCity.app"
 
       - name: Return Unity License
         script: |
-          "$UNITY_BIN" -batchmode -quit -returnlicense -logFile - || true
+          if [ -x "$UNITY_BIN" ]; then
+            "$UNITY_BIN" -batchmode -quit -returnlicense -logFile - || true
+          fi
     artifacts:
       - artifacts/**/*
       - ios_build/build/Logs/**/*.log
