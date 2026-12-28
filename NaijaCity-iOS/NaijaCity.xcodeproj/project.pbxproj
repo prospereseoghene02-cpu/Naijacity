@@ -14,6 +14,14 @@
       isa = PBXBuildFile;
       fileRef = A20000000000000000000002 /* GameplayTestView.swift */;
     };
+    A10000000000000000000003 /* LagosPrototypeUpgrades.swift in Sources */ = {
+      isa = PBXBuildFile;
+      fileRef = A20000000000000000000004 /* LagosPrototypeUpgrades.swift */;
+    };
+    A10000000000000000000004 /* ContentPackManager.swift in Sources */ = {
+      isa = PBXBuildFile;
+      fileRef = A20000000000000000000005 /* ContentPackManager.swift */;
+    };
 
     A20000000000000000000001 /* NaijaCityApp.swift */ = {
       isa = PBXFileReference;
@@ -25,6 +33,18 @@
       isa = PBXFileReference;
       lastKnownFileType = sourcecode.swift;
       path = GameplayTestView.swift;
+      sourceTree = "<group>";
+    };
+    A20000000000000000000004 /* LagosPrototypeUpgrades.swift */ = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = LagosPrototypeUpgrades.swift;
+      sourceTree = "<group>";
+    };
+    A20000000000000000000005 /* ContentPackManager.swift */ = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = ContentPackManager.swift;
       sourceTree = "<group>";
     };
     A20000000000000000000003 /* NaijaCity.app */ = {
@@ -40,6 +60,8 @@
       children = (
         A20000000000000000000001 /* NaijaCityApp.swift */,
         A20000000000000000000002 /* GameplayTestView.swift */,
+        A20000000000000000000004 /* LagosPrototypeUpgrades.swift */,
+        A20000000000000000000005 /* ContentPackManager.swift */,
       );
       path = NaijaCity;
       sourceTree = "<group>";
@@ -74,6 +96,8 @@
       files = (
         A10000000000000000000001 /* NaijaCityApp.swift in Sources */,
         A10000000000000000000002 /* GameplayTestView.swift in Sources */,
+        A10000000000000000000003 /* LagosPrototypeUpgrades.swift in Sources */,
+        A10000000000000000000004 /* ContentPackManager.swift in Sources */,
       );
       runOnlyForDeploymentPostprocessing = 0;
     };
