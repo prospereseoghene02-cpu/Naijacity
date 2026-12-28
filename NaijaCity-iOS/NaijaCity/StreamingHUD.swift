@@ -3,6 +3,8 @@ import SwiftUI
 struct StreamingDebugHUD: View {
     let loadedSectors: [String]
     let installedBytes: Int64
+    var activeTraffic: Int = 0
+    var physicsTraffic: Int = 0
     var targetBytes: Int64 = 16 * 1024 * 1024 * 1024
 
     private var safeInstalledBytes: Int64 {
@@ -28,6 +30,10 @@ struct StreamingDebugHUD: View {
                 .foregroundStyle(.cyan)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
+
+            Text("TRAFFIC  \(activeTraffic) ACTIVE · \(physicsTraffic) PHYSICS")
+                .font(.caption2.monospaced())
+                .foregroundStyle(.white.opacity(0.92))
 
             Text("PACKS  \(formattedInstalledBytes) / 16.0 GB")
                 .font(.caption2.monospaced())
