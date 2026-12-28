@@ -94,7 +94,8 @@
       panel.style.cssText = "position:fixed;z-index:9999;inset:12px;overflow:auto;margin:0;padding:18px;border:2px solid #ef7777;border-radius:14px;background:#160d12;color:#fff;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 12px 40px #000b";
       document.body.appendChild(panel);
     }
-    const detail = error && (error.stack || error.message) ? (error.stack || error.message) : String(error || "Unknown browser error");
+    const message = error && error.message ? error.message : String(error || "Unknown browser error");
+    const detail = (error && error.name ? error.name + ": " : "") + message + (error && error.stack ? "\\n\\n" + error.stack : "");
     panel.textContent = "NAIJA CITY COULD NOT START\n\n" + detail + "\n\nPlease take a screenshot of this message and send it to ChatGPT. It will help identify the exact problem.";
   }
   window.addEventListener("error", event => showStartupError(event.error || event.message));
