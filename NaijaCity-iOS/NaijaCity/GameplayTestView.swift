@@ -202,6 +202,11 @@ final class GameplayTestController: ObservableObject {
     private var playerYaw: Float = 0
     private var contentPackManager: ContentPackManager?
     private var sectorStreamer: SectorStreamer?
+    private var trafficManager: TrafficManager?
+    private var trafficContactRelay: TrafficContactRelay?
+
+    /// Consumers can connect character reaction or crash-camera behavior here.
+    var onTrafficImpact: ((SCNNode, SCNVector3) -> Void)?
 
     private let roadWidth: CGFloat = 22
 
@@ -217,6 +222,7 @@ final class GameplayTestController: ObservableObject {
         applyLighting(for: timeOfDay)
         applyCameraSettings()
         setupSectorStreaming()
+        setupTraffic()
 
         cameraNode.position = SCNVector3(4, 4.2, 11)
         cameraNode.look(at: SCNVector3(4, 1, 2))
@@ -520,6 +526,9 @@ final class GameplayTestController: ObservableObject {
 
         let body = SCNPhysicsBody(type: .dynamic, shape: SCNPhysicsShape(geometry: capsule, options: nil))
         body.mass = 75
+        body.categoryBitMask = TrafficManager.playerCategory
+        body.collisionBitMask = ~0
+        body.contactTestBitMask = TrafficManager.trafficCategory
         body.angularVelocityFactor = SCNVector3Zero
         body.friction = 0.8
         body.damping = 0.12
@@ -542,6 +551,9 @@ final class GameplayTestController: ObservableObject {
 
         let body = SCNPhysicsBody(type: .dynamic, shape: SCNPhysicsShape(geometry: chassisGeometry, options: nil))
         body.mass = 2600
+        body.categoryBitMask = TrafficManager.playerVehicleCategory
+        body.collisionBitMask = ~0
+        body.contactTestBitMask = TrafficManager.trafficCategory
         body.friction = 0.72
         body.restitution = 0.04
         body.damping = 0.10
@@ -680,6 +692,10 @@ final class GameplayTestController: ObservableObject {
         let activePosition = mode == .inVehicle ? carPosition : playerPosition
 
         sectorStreamer?.update(playerPosition: activePosition)
+        trafficManager?.update(
+            deltaTime: Float(1.0 / 60.0),
+            playerPosition: activePosition
+        )
         let currentSectorIDs = sectorStreamer?.loadedSectorIDs ?? []
         if loadedSectors != currentSectorIDs {
             loadedSectors = currentSectorIDs
@@ -777,6 +793,23 @@ final class GameplayTestController: ObservableObject {
             t: smoothing
         )
         cameraNode.look(at: targetLook)
+    }
+
+    private func setupTraffic() {
+        let manager = TrafficManager(
+            rootNode: scene.rootNode,
+            lanes: LagosTrafficLanes.makeBridgeAndCMSLanes(),
+            maxActiveVehicles: 8
+        )
+        manager.spawnInitialTraffic()
+        trafficManager = manager
+
+        let relay = TrafficContactRelay(trafficManager: manager)
+        relay.onTrafficImpact = { [weak self] trafficNode, impulse in
+            self?.onTrafficImpact?(trafficNode, impulse)
+        }
+        trafficContactRelay = relay
+        scene.physicsWorld.contactDelegate = relay
     }
 
     private func setupSectorStreaming() {
