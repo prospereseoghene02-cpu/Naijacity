@@ -401,7 +401,7 @@ public static class BuildScript
         Transform exitPoint = CreateAnchor(
             "Driver Exit Point",
             vehicleRoot.transform,
-            new Vector3(-1.9f, -0.05f, 0.15f)
+            new Vector3(-1.9f, -0.95f, 0.15f)
         );
 
         Transform interiorCameraAnchor = CreateAnchor(
