@@ -34,8 +34,11 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
     private Vector2 mobileDriveInput;
     private float mobileBrake;
     private float mobileHandbrake;
+    private float interiorLookYaw;
+    private float interiorLookPitch;
 
     public bool IsDriving => currentSeat != null;
+    public bool IsInteriorCameraActive => interiorCameraActive;
     public VehicleSeat CurrentSeat => currentSeat;
 
     private void Awake()
@@ -115,6 +118,27 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
     public void SetMobileHandbrake(float amount)
     {
         mobileHandbrake = Mathf.Clamp01(amount);
+    }
+
+    public void AddInteriorLookDelta(Vector2 delta)
+    {
+        if (!interiorCameraActive || playerCamera == null)
+            return;
+
+        interiorLookYaw = Mathf.Clamp(
+            interiorLookYaw + delta.x * 0.12f,
+            -85f,
+            85f
+        );
+
+        interiorLookPitch = Mathf.Clamp(
+            interiorLookPitch - delta.y * 0.12f,
+            -45f,
+            45f
+        );
+
+        playerCamera.transform.localRotation =
+            Quaternion.Euler(interiorLookPitch, interiorLookYaw, 0f);
     }
 
     public void ToggleCameraView()
@@ -271,6 +295,8 @@ public class NaijaCityVehicleInteraction : MonoBehaviour
             thirdPersonCamera.enabled = false;
 
         Transform cameraTransform = playerCamera.transform;
+        interiorLookYaw = 0f;
+        interiorLookPitch = 0f;
         cameraTransform.SetParent(currentSeat.InteriorCameraAnchor, false);
         cameraTransform.localPosition = Vector3.zero;
         cameraTransform.localRotation = Quaternion.identity;
