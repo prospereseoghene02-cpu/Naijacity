@@ -43,7 +43,9 @@ struct GameplayTestView: View {
 
                         StreamingDebugHUD(
                             loadedSectors: game.loadedSectors,
-                            installedBytes: game.installedPackBytes
+                            installedBytes: game.installedPackBytes,
+                            activeTraffic: game.activeTrafficVehicles,
+                            physicsTraffic: game.physicsTrafficVehicles
                         )
                     }
                     .padding(13)
@@ -187,6 +189,8 @@ final class GameplayTestController: ObservableObject {
     @Published var driveMode: DriveMode = .comfort
     @Published var loadedSectors: [String] = []
     @Published var installedPackBytes: Int64 = 0
+    @Published var activeTrafficVehicles: Int = 0
+    @Published var physicsTrafficVehicles: Int = 0
 
     var inputGas = false
     var inputBrake = false
@@ -696,6 +700,15 @@ final class GameplayTestController: ObservableObject {
             deltaTime: Float(1.0 / 60.0),
             playerPosition: activePosition
         )
+        let trafficCount = trafficManager?.activeVehicleCount ?? 0
+        let physicsTrafficCount = trafficManager?.physicsVehicleCount ?? 0
+        if activeTrafficVehicles != trafficCount {
+            activeTrafficVehicles = trafficCount
+        }
+        if physicsTrafficVehicles != physicsTrafficCount {
+            physicsTrafficVehicles = physicsTrafficCount
+        }
+
         let currentSectorIDs = sectorStreamer?.loadedSectorIDs ?? []
         if loadedSectors != currentSectorIDs {
             loadedSectors = currentSectorIDs
