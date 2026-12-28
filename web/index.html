@@ -40,17 +40,12 @@ button:active{background:#dca500!important;color:#111!important}
  <div id="status">MODE: WALKING</div>
  <div id="message">Welcome to Lagos. Your journey starts here.</div>
  <div id="hint">Move the joystick to explore Lagos.</div>
-
  <div id="controls">
-  <div id="joystick">
-   <div id="knob"></div>
-  </div>
-
+  <div id="joystick"><div id="knob"></div></div>
   <div class="actions">
    <button id="enter">ENTER DANFO</button>
    <button id="jump">JUMP</button>
   </div>
-
   <div id="driveControls">
    <button id="steerLeft">◀</button>
    <button id="brake">BRAKE</button>
@@ -63,13 +58,18 @@ button:active{background:#dca500!important;color:#111!important}
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-/* SCENE */
+/* ==================================
+   SCENE AND LIGHTING
+================================== */
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x91c6e2);
-scene.fog=new THREE.Fog(0x91c6e2,90,270);
+scene.fog=new THREE.Fog(0x91c6e2,100,290);
 
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+const renderer=new THREE.WebGLRenderer({
+ antialias:true,
+ powerPreference:"high-performance"
+});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
@@ -85,10 +85,10 @@ const sun=new THREE.DirectionalLight(0xffedcf,3);
 sun.position.set(-45,80,35);
 sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-65;
-sun.shadow.camera.right=65;
-sun.shadow.camera.top=65;
-sun.shadow.camera.bottom=-65;
+sun.shadow.camera.left=-90;
+sun.shadow.camera.right=90;
+sun.shadow.camera.top=90;
+sun.shadow.camera.bottom=-90;
 scene.add(sun);
 
 const mat=(color,roughness=.85,metalness=0)=>
@@ -106,7 +106,9 @@ const yellow=mat(0xf2bd00);
 const green=mat(0x286b39);
 
 function box(parent,w,h,d,material,x,y,z){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ const m=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),material
+ );
  m.position.set(x,y,z);
  m.castShadow=true;
  m.receiveShadow=true;
@@ -125,31 +127,34 @@ function cylinder(parent,r1,r2,h,material,x,y,z,segments=12){
  return m;
 }
 
-/* LAGOS STREET */
-box(scene,240,.5,260,mat(0x667d4b),0,-.4,0);
-box(scene,18,.16,230,asphalt,0,-.02,0);
+/* ==================================
+   LAGOS ROAD
+================================== */
+box(scene,260,.5,280,mat(0x667d4b),0,-.4,0);
+box(scene,18,.16,250,asphalt,0,-.02,0);
 box(scene,75,.16,10,asphalt,0,-.015,0);
 
-box(scene,2,.2,230,concrete,-10,.03,0);
-box(scene,2,.2,230,concrete,10,.03,0);
+box(scene,2,.2,250,concrete,-10,.03,0);
+box(scene,2,.2,250,concrete,10,.03,0);
 
-for(let z=-110;z<115;z+=11){
+for(let z=-120;z<125;z+=11){
  box(scene,.15,.025,4.8,lineMat,0,.08,z);
-}
-for(let z=-110;z<115;z+=9){
- box(scene,.12,.03,3,lineMat,-9,.15,z);
- box(scene,.12,.03,3,lineMat,9,.15,z);
 }
 
 for(let side of [-1,1]){
- box(scene,.22,.25,225,mat(0x44494b),side*11.15,.1,0);
- for(let z=-100;z<110;z+=3){
+ box(scene,.22,.25,245,mat(0x44494b),side*11.15,.1,0);
+ for(let z=-115;z<120;z+=3){
   box(scene,.3,.09,.12,mat(0x55585a),side*11.4,.18,z);
  }
 }
 
-/* BUILDINGS */
-const facades=[0xc6b8a3,0xbfc7c6,0x9aabb2,0xd5c8b2,0x9d9990,0xd0d0c8];
+/* ==================================
+   BUILDINGS
+================================== */
+const facades=[
+ 0xc6b8a3,0xbfc7c6,0x9aabb2,
+ 0xd5c8b2,0x9d9990,0xd0d0c8
+];
 
 function makeBuilding(x,z,w,d,h,color){
  const group=new THREE.Group();
@@ -179,10 +184,128 @@ for(let i=0;i<17;i++){
  makeBuilding(-20,z,10,9,10+(i%4)*4,facades[i%6]);
  makeBuilding(21,z+5,11,10,12+(i%5)*4,facades[(i+2)%6]);
 }
+
 makeBuilding(-30,-5,15,17,35,0xb5bcb9);
 makeBuilding(31,18,17,15,43,0xc5c8c5);
 
-/* SHOPS */
+/* ==================================
+   LAGOS LANDMARKS
+================================== */
+
+// Distinctive glass skyscraper
+function glassTower(x,z,w,d,h,color){
+ const g=new THREE.Group();
+ scene.add(g);
+ g.position.set(x,0,z);
+
+ const facade=mat(color,.2,.35);
+ box(g,w,h,d,facade,0,h/2,0);
+
+ for(let y=2;y<h;y+=2.5){
+  box(g,w+.1,.1,d+.1,mat(0x283c46),0,y,0);
+ }
+ for(let xx=-w/2+.7;xx<w/2;xx+=1.5){
+  box(g,.08,h,d+.12,mat(0x354c57),xx,h/2,0);
+ }
+ box(g,w+.5,.7,d+.5,mat(0x30383d),0,h+.35,0);
+}
+
+glassTower(-39,-40,13,12,42,0x719cad);
+glassTower(-54,-65,11,12,30,0x9bb9c4);
+glassTower(39,-43,13,12,45,0x628fa5);
+glassTower(53,-70,11,12,33,0x9bb8c2);
+
+// Ikoyi-style luxury residences
+function luxuryResidence(x,z){
+ const g=new THREE.Group();
+ scene.add(g);
+ g.position.set(x,0,z);
+
+ box(g,12,12,11,mat(0xe1ded5),0,6,0);
+
+ for(let y=3;y<12;y+=3){
+  box(g,12.3,.25,11.3,mat(0x33383b),0,y,0);
+ }
+ for(let xx=-3.5;xx<=3.5;xx+=3.5){
+  box(g,1.8,1.7,.15,glass,xx,7,-5.6);
+ }
+ box(g,13,.5,12,mat(0x25282a),0,12.25,0);
+ box(g,14,.5,13,mat(0xffffff),0,13,0);
+}
+luxuryResidence(-34,27);
+luxuryResidence(-51,40);
+
+// National Theatre-inspired landmark
+const theatre=new THREE.Group();
+scene.add(theatre);
+theatre.position.set(36,0,-105);
+
+box(theatre,22,5,17,mat(0xc9c7bc),0,2.5,0);
+
+const dome=new THREE.Mesh(
+ new THREE.SphereGeometry(1,32,20),
+ mat(0xb6b5ae)
+);
+dome.scale.set(11,7,9);
+dome.position.set(0,9,0);
+dome.castShadow=true;
+theatre.add(dome);
+
+box(theatre,24,.5,19,mat(0x4b5050),0,.3,0);
+
+// Pitstop Village-inspired car meet
+const pitstop=new THREE.Group();
+scene.add(pitstop);
+pitstop.position.set(-34,0,62);
+
+box(pitstop,18,.5,14,mat(0x343638),0,.25,0);
+box(pitstop,17,4,8,mat(0x24272a),0,2.5,-2);
+box(pitstop,18,.35,9,mat(0xc4a34c),0,4.7,-2);
+box(pitstop,10,2.5,.15,glass,0,2.4,2.1);
+box(pitstop,2,.3,.2,mat(0xf4d36a),0,5,2.2);
+
+// Multi-level parking garage
+const garage=new THREE.Group();
+scene.add(garage);
+garage.position.set(36,0,54);
+
+box(garage,15,12,17,mat(0xd9dadd),0,6,0);
+
+for(let floor=1;floor<=3;floor++){
+ box(garage,16,.35,18,mat(0x454b50),0,floor*3,0);
+ for(let x=-6;x<=6;x+=4){
+  box(garage,.12,2,.15,black,x,floor*3+1,-8.8);
+ }
+}
+box(garage,16,.5,18,mat(0x252a2d),0,12.3,0);
+
+// Lekki–Ikoyi-style bridge and pylons
+const bridge=new THREE.Group();
+scene.add(bridge);
+bridge.position.set(0,0,-145);
+
+box(bridge,12,.6,65,mat(0x555b60),0,5,0);
+box(bridge,.3,.35,65,mat(0xe9e2cf),-5.7,5.4,0);
+box(bridge,.3,.35,65,mat(0xe9e2cf),5.7,5.4,0);
+
+for(const x of [-3.5,3.5]){
+ box(bridge,.65,18,.65,mat(0xe5e5e5),x,14,0);
+ for(let z=-29;z<=29;z+=5){
+  const points=[
+   new THREE.Vector3(x,23,0),
+   new THREE.Vector3(x*.9,5.5,z)
+  ];
+  const geo=new THREE.BufferGeometry().setFromPoints(points);
+  const cable=new THREE.Line(
+   geo,new THREE.LineBasicMaterial({color:0xe4dfd1})
+  );
+  bridge.add(cable);
+ }
+}
+
+/* ==================================
+   SHOPS
+================================== */
 for(let side of [-1,1]){
  for(let i=0;i<6;i++){
   const z=-55+i*20;
@@ -195,7 +318,9 @@ for(let side of [-1,1]){
  }
 }
 
-/* PALM TREES */
+/* ==================================
+   PALM TREES AND STREETLIGHTS
+================================== */
 function palm(x,z){
  const g=new THREE.Group();
  scene.add(g);
@@ -212,16 +337,15 @@ function palm(x,z){
   );
   leaf.rotation.z=-Math.cos(a)*.95;
   leaf.rotation.x=Math.sin(a)*.95;
-  leaf.castShadow=true;
   g.add(leaf);
  }
 }
+
 for(let z=-105;z<110;z+=20){
  palm(-12,z);
  palm(12,z+7);
 }
 
-/* STREETLIGHTS */
 for(let z=-95;z<105;z+=24){
  for(let side of [-1,1]){
   box(scene,.15,5.8,.15,black,side*10.6,2.9,z);
@@ -230,7 +354,9 @@ for(let z=-95;z<105;z+=24){
  }
 }
 
-/* PARKED CARS */
+/* ==================================
+   PARKED CARS
+================================== */
 function makeCar(x,z,color){
  const g=new THREE.Group();
  scene.add(g);
@@ -257,7 +383,69 @@ makeCar(-6,-17,0x293b54);
 makeCar(6,-43,0xeeeeeb);
 makeCar(-6,48,0x8a2520);
 
-/* DANFO */
+/* ==================================
+   MOVING LAGOS TRAFFIC
+================================== */
+const traffic=[];
+const trafficColors=[
+ 0xf2bd00,0xffffff,0x17191b,
+ 0x9d2424,0x263f62,0x777777,
+ 0xe1e1df,0x315b43
+];
+
+function createTrafficVehicle(type,color){
+ const g=new THREE.Group();
+ const paint=mat(color,.32,.25);
+ const isBus=type==="danfo";
+ const w=isBus?2.35:1.9;
+ const l=isBus?5.2:4.2;
+
+ box(g,w,.7,l,paint,0,.75,0);
+ box(g,w*.84,.85,l*.5,glass,0,1.45,-.1);
+ box(g,w*.9,.13,l*.55,paint,0,2.0,-.1);
+
+ for(let sx of [-1,1]){
+  for(let sz of [-1,1]){
+   const wheel=cylinder(g,.4,.4,.23,rubber,sx*w*.52,.42,sz*l*.32,16);
+   wheel.rotation.z=Math.PI/2;
+  }
+  box(g,.3,.2,.08,mat(0xfff0c5),sx*.65,.9,l/2+.02);
+  box(g,.3,.2,.08,mat(0xc31f18),sx*.65,.9,-l/2-.02);
+ }
+
+ if(isBus){
+  box(g,1.2,.25,.08,black,0,2.05,l*.25);
+ }
+ return g;
+}
+
+for(let i=0;i<12;i++){
+ const isBus=i%4===0;
+ const direction=i%2===0?1:-1;
+ const car=createTrafficVehicle(
+  isBus?"danfo":"car",
+  isBus?0xf2bd00:trafficColors[i%trafficColors.length]
+ );
+
+ car.position.set(
+  direction===1?-3:3,
+  0,
+  -110+i*19
+ );
+ car.rotation.y=direction===1?0:Math.PI;
+
+ traffic.push({
+  mesh:car,
+  speed:direction*(5+(i%4)*1.5),
+  direction
+ });
+
+ scene.add(car);
+}
+
+/* ==================================
+   YELLOW DANFO
+================================== */
 const danfo=new THREE.Group();
 scene.add(danfo);
 
@@ -279,7 +467,6 @@ box(danfo,2.55,.14,4.9,black,0,.48,0);
 box(danfo,2.7,.18,1.05,black,0,1.08,2.52);
 box(danfo,2.7,.18,1.05,black,0,1.08,-2.52);
 box(danfo,1.2,.25,.1,black,0,1.48,2.56);
-box(danfo,.9,.35,.08,mat(0x777c7c),0,1.15,2.62);
 
 for(let i=0;i<5;i++){
  box(danfo,.07,.28,.04,black,-.3+i*.15,1.15,2.67);
@@ -302,11 +489,104 @@ box(danfo,1.35,.12,.07,mat(0xf4d33e),0,1.7,2.66);
 danfo.position.set(4,0,7);
 danfo.rotation.y=-Math.PI/2;
 
-/* PLAYER */
+/* ==================================
+   PEDESTRIANS
+================================== */
+const pedestrians=[];
+const skinColors=[0x805039,0x9a603d,0x70442f,0xb77b52];
+const clothes=[
+  [0x2871a8,0x252525],
+  [0x9b3030,0x222222],
+  [0xeeeeee,0x343434],
+  [0x27764c,0x222222],
+  [0xe2a52d,0x393939],
+  [0x75459b,0x252525],
+  [0x286e8d,0x555555],
+  [0xc77b37,0x292929]
+];
+
+function createPedestrian(index){
+ const person=new THREE.Group();
+ const outfit=clothes[index%clothes.length];
+ const skin=mat(skinColors[index%skinColors.length]);
+ const shirt=mat(outfit[0]);
+ const pants=mat(outfit[1]);
+
+ const torso=new THREE.Mesh(
+  new THREE.CapsuleGeometry(.25,.5,4,8),shirt
+ );
+ torso.position.y=1.2;
+ person.add(torso);
+
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(.19,12,10),skin
+ );
+ head.position.y=1.8;
+ person.add(head);
+
+ const hair=new THREE.Mesh(
+  new THREE.SphereGeometry(.195,12,8),black
+ );
+ hair.scale.y=.45;
+ hair.position.y=1.92;
+ person.add(hair);
+
+ const limbs=[];
+
+ for(let side of [-1,1]){
+  const arm=new THREE.Group();
+  arm.position.set(side*.31,1.45,0);
+  const armMesh=new THREE.Mesh(
+   new THREE.CapsuleGeometry(.08,.43,4,8),shirt
+  );
+  armMesh.position.y=-.25;
+  arm.add(armMesh);
+  person.add(arm);
+  limbs.push(arm);
+
+  const leg=new THREE.Group();
+  leg.position.set(side*.13,.75,0);
+  const legMesh=new THREE.Mesh(
+   new THREE.CapsuleGeometry(.09,.42,4,8),pants
+  );
+  legMesh.position.y=-.25;
+  leg.add(legMesh);
+
+  const foot=new THREE.Mesh(
+   new THREE.BoxGeometry(.2,.12,.3),black
+  );
+  foot.position.set(0,-.53,.07);
+  leg.add(foot);
+  person.add(leg);
+  limbs.push(leg);
+ }
+
+ person.userData.limbs=limbs;
+ person.userData.phase=Math.random()*Math.PI*2;
+ person.userData.speed=.8+Math.random()*.5;
+ person.userData.originZ=-95+Math.random()*190;
+ person.userData.direction=Math.random()>.5?1:-1;
+
+ return person;
+}
+
+for(let i=0;i<18;i++){
+ const person=createPedestrian(i);
+ const side=i%2===0?-1:1;
+ person.position.set(side*(12.5+Math.random()*2),0,-95+i*11);
+ person.rotation.y=side===1?Math.PI/2:-Math.PI/2;
+ person.userData.side=side;
+ scene.add(person);
+ pedestrians.push(person);
+}
+
+/* ==================================
+   PLAYER CHARACTER
+================================== */
 const player=new THREE.Group();
 scene.add(player);
 
-const skin=mat(0x805039);
+const playerSkin=mat(0x805039);
 const shirt=mat(0x176b91);
 const trousers=mat(0x252a32);
 const shoes=mat(0x17191b);
@@ -316,14 +596,12 @@ const torso=new THREE.Mesh(
  new THREE.CapsuleGeometry(.36,.62,5,10),shirt
 );
 torso.position.y=1.35;
-torso.castShadow=true;
 player.add(torso);
 
 const head=new THREE.Mesh(
- new THREE.SphereGeometry(.28,20,16),skin
+ new THREE.SphereGeometry(.28,20,16),playerSkin
 );
 head.position.y=2.12;
-head.castShadow=true;
 player.add(head);
 
 const hairCap=new THREE.Mesh(
@@ -364,7 +642,7 @@ for(let sx of [-1,1]){
  arm.add(upper);
 
  const hand=new THREE.Mesh(
-  new THREE.SphereGeometry(.11,10,8),skin
+  new THREE.SphereGeometry(.11,10,8),playerSkin
  );
  hand.position.y=-.57;
  arm.add(hand);
@@ -373,13 +651,13 @@ for(let sx of [-1,1]){
 }
 player.position.set(-3,0,0);
 
-/* JOYSTICK */
+/* ==================================
+   JOYSTICK
+================================== */
 const joystick=document.getElementById('joystick');
 const knob=document.getElementById('knob');
 
-let joyX=0;
-let joyY=0;
-let joyPointer=null;
+let joyX=0,joyY=0,joyPointer=null;
 
 function updateJoystick(e){
  const rect=joystick.getBoundingClientRect();
@@ -398,7 +676,6 @@ function updateJoystick(e){
 
  joyX=dx/max;
  joyY=dy/max;
-
  knob.style.left=`calc(50% + ${dx}px)`;
  knob.style.top=`calc(50% + ${dy}px)`;
 }
@@ -427,11 +704,10 @@ joystick.addEventListener('pointerup',e=>{
  if(e.pointerId===joyPointer)resetJoystick();
 });
 joystick.addEventListener('pointercancel',resetJoystick);
-joystick.addEventListener('lostpointercapture',()=>{
- if(joyPointer!==null)resetJoystick();
-});
 
-/* BUTTON CONTROLS */
+/* ==================================
+   BUTTONS AND KEYBOARD
+================================== */
 const held={};
 const keys={};
 
@@ -454,6 +730,11 @@ bind('steerRight','right');
 
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('blur',()=>{
+ for(const k in held)held[k]=false;
+ for(const k in keys)keys[k]=false;
+ resetJoystick();
+});
 
 const message=document.getElementById('message');
 const status=document.getElementById('status');
@@ -467,6 +748,7 @@ let speed=0;
 let jumpVelocity=0;
 let walkTime=0;
 
+/* ENTER AND EXIT DANFO */
 enter.onclick=()=>{
  if(!driving&&player.position.distanceTo(danfo.position)<6){
   driving=true;
@@ -499,13 +781,57 @@ jump.onclick=()=>{
  if(!driving&&player.position.y===0)jumpVelocity=7;
 };
 
-/* GAME LOOP */
+/* ==================================
+   UPDATE TRAFFIC
+================================== */
+function updateTraffic(dt){
+ for(const vehicle of traffic){
+  const car=vehicle.mesh;
+  car.position.z+=vehicle.speed*dt;
+
+  if(car.position.z>130)car.position.z=-130;
+  if(car.position.z<-130)car.position.z=130;
+ }
+}
+
+/* ==================================
+   UPDATE PEDESTRIANS
+================================== */
+function updatePedestrians(dt,time){
+ for(const person of pedestrians){
+  const phase=time*person.userData.speed+person.userData.phase;
+  const limbs=person.userData.limbs;
+
+  limbs[0].rotation.x=Math.sin(phase)*.3;
+  limbs[1].rotation.x=-Math.sin(phase)*.3;
+  limbs[2].rotation.x=-Math.sin(phase)*.4;
+  limbs[3].rotation.x=Math.sin(phase)*.4;
+
+  person.position.z+=
+   person.userData.direction*person.userData.speed*.25*dt;
+
+  if(person.position.z>115){
+   person.position.z=-115;
+  }
+  if(person.position.z<-115){
+   person.position.z=115;
+  }
+ }
+}
+
+/* ==================================
+   GAME LOOP
+================================== */
 const clock=new THREE.Clock();
 const cameraLook=new THREE.Vector3();
 
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
+ const time=clock.elapsedTime;
+
+ updateTraffic(dt);
+ updatePedestrians(dt,time);
 
  if(driving){
   if(held.gas||keys.w||keys.arrowup){
@@ -524,7 +850,7 @@ function animate(){
   danfo.position.z-=Math.cos(danfo.rotation.y)*speed*dt;
 
   danfo.position.x=THREE.MathUtils.clamp(danfo.position.x,-85,85);
-  danfo.position.z=THREE.MathUtils.clamp(danfo.position.z,-110,110);
+  danfo.position.z=THREE.MathUtils.clamp(danfo.position.z,-125,125);
 
   status.textContent='MODE: DRIVING • '+Math.round(Math.abs(speed)*5)+' KM/H';
 
@@ -538,8 +864,6 @@ function animate(){
   if(keys.arrowright||keys.d)x=1;
 
   const magnitude=Math.min(1,Math.hypot(x,forward));
-
-  // Move relative to the direction the character is facing.
   const angle=player.rotation.y;
   const worldX=Math.cos(angle)*x-Math.sin(angle)*forward;
   const worldZ=-Math.sin(angle)*x-Math.cos(angle)*forward;
@@ -561,7 +885,7 @@ function animate(){
   }
 
   player.position.x=THREE.MathUtils.clamp(player.position.x,-95,95);
-  player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);
+  player.position.z=THREE.MathUtils.clamp(player.position.z,-125,125);
 
   player.position.y+=jumpVelocity*dt;
   jumpVelocity-=18*dt;
@@ -578,7 +902,6 @@ function animate(){
   arms[1].rotation.x=swing*.65;
 
   const distance=player.position.distanceTo(danfo.position);
-
   enter.style.opacity=distance<6?'1':'.55';
 
   if(distance<6){
@@ -590,7 +913,7 @@ function animate(){
   }
  }
 
- // THIRD-PERSON CAMERA
+ /* THIRD-PERSON CAMERA */
  const target=driving?danfo.position:player.position;
  const angle=driving?danfo.rotation.y:player.rotation.y;
  const distance=driving?11:8;
@@ -609,7 +932,9 @@ function animate(){
 }
 animate();
 
-/* RESIZE */
+/* ==================================
+   RESIZE
+================================== */
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
