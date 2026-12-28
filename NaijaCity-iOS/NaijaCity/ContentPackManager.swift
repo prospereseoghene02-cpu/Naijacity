@@ -79,6 +79,11 @@ actor ContentPackManager {
         return rootDirectory.appendingPathComponent(packID, isDirectory: true)
     }
 
+    /// Root directory used by the sector streamer to resolve installed pack folders.
+    func rootDirectoryURL() -> URL {
+        rootDirectory
+    }
+
     func totalInstalledBytes() throws -> Int64 {
         guard let enumerator = fileManager.enumerator(
             at: rootDirectory,
