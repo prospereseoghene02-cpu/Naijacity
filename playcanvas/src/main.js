@@ -1,0 +1,468 @@
+import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
+
+const canvas = document.getElementById("application-canvas");
+const app = new pc.Application(canvas);
+app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+app.setCanvasResolution(pc.RESOLUTION_AUTO);
+window.addEventListener("resize", () => app.resizeCanvas());
+app.start();
+
+app.scene.ambientLight = new pc.Color(0.42, 0.46, 0.54);
+app.scene.fog = pc.FOG_LINEAR;
+app.scene.fogColor = new pc.Color(0.55, 0.63, 0.72);
+app.scene.fogStart = 105;
+app.scene.fogEnd = 250;
+
+const mats = {};
+function material(name, r, g, b, roughness = 0.85, metalness = 0) {
+  const mat = new pc.StandardMaterial();
+  mat.name = name;
+  mat.diffuse.set(r, g, b);
+  mat.gloss = 1 - roughness;
+  mat.metalness = metalness;
+  mat.update();
+  mats[name] = mat;
+  return mat;
+}
+
+const MAT = {
+  asphalt: material("Warm asphalt", 0.12, 0.15, 0.18),
+  roadLine: material("Road marking", 0.91, 0.83, 0.63),
+  concrete: material("Concrete", 0.37, 0.40, 0.41),
+  sidewalk: material("Pavement", 0.49, 0.48, 0.43),
+  grass: material("Tropical verge", 0.16, 0.29, 0.19),
+  glass: material("Blue reflective glass", 0.12, 0.24, 0.31, 0.26, 0.18),
+  glassLit: material("Warm tower windows", 0.76, 0.59, 0.34, 0.3),
+  white: material("Warm white", 0.81, 0.82, 0.79),
+  dark: material("Deep charcoal", 0.035, 0.045, 0.06, 0.28, 0.12),
+  black: material("Tyre rubber", 0.018, 0.022, 0.026),
+  silver: material("Brushed alloy", 0.48, 0.53, 0.58, 0.22, 0.72),
+  purple: material("Gidi purple accent", 0.32, 0.11, 0.55, 0.3, 0.25),
+  purpleGlow: material("Purple cabin glow", 0.48, 0.16, 0.82),
+  skin: material("Warm skin tone", 0.48, 0.27, 0.16),
+  shirt: material("Karo streetwear", 0.12, 0.15, 0.20),
+  trousers: material("Dark trousers", 0.055, 0.065, 0.08),
+  palm: material("Palm green", 0.12, 0.28, 0.15),
+  trunk: material("Palm trunk", 0.28, 0.17, 0.10),
+  yellow: material("Danfo yellow", 0.92, 0.62, 0.04),
+  red: material("Tail light", 0.65, 0.035, 0.025),
+  headlamp: material("Headlamp", 0.95, 0.86, 0.58),
+  water: material("Lagos lagoon", 0.035, 0.20, 0.29, 0.18, 0.2),
+  sign: material("Marina sign", 0.035, 0.12, 0.13),
+  gold: material("Checkpoint gold", 0.92, 0.58, 0.12, 0.28, 0.3)
+};
+
+function addShape(parent, name, type, mat, pos, scale, angles = [0, 0, 0]) {
+  const e = new pc.Entity(name);
+  e.addComponent("render", { type, castShadows: true, receiveShadows: true });
+  if (mat) e.render.material = mat;
+  parent.addChild(e);
+  e.setLocalPosition(pos[0], pos[1], pos[2]);
+  e.setLocalScale(scale[0], scale[1], scale[2]);
+  e.setLocalEulerAngles(angles[0], angles[1], angles[2]);
+  return e;
+}
+
+function addBox(parent, name, mat, pos, scale, angles) {
+  return addShape(parent, name, "box", mat, pos, scale, angles);
+}
+
+function addCylinder(parent, name, mat, pos, scale, angles) {
+  return addShape(parent, name, "cylinder", mat, pos, scale, angles);
+}
+
+const ground = addBox(app.root, "City terrain", MAT.grass, [0, -0.45, 35], [190, 0.8, 250]);
+addBox(app.root, "Marina boulevard asphalt", MAT.asphalt, [0, 0.02, 34], [19, 0.12, 160]);
+addBox(app.root, "Left pavement", MAT.sidewalk, [-11.2, 0.06, 34], [3.2, 0.22, 160]);
+addBox(app.root, "Right pavement", MAT.sidewalk, [11.2, 0.06, 34], [3.2, 0.22, 160]);
+addBox(app.root, "Left curb", MAT.concrete, [-9.55, 0.16, 34], [0.18, 0.28, 160]);
+addBox(app.root, "Right curb", MAT.concrete, [9.55, 0.16, 34], [0.18, 0.28, 160]);
+
+for (let z = -38; z < 108; z += 8) {
+  addBox(app.root, "Dashed road centre line", MAT.roadLine, [0, 0.105, z], [0.16, 0.025, 3.8]);
+}
+for (let z = -38; z < 108; z += 12) {
+  addBox(app.root, "Road edge dash", MAT.roadLine, [-8.9, 0.105, z], [0.09, 0.02, 5.2]);
+  addBox(app.root, "Road edge dash", MAT.roadLine, [8.9, 0.105, z], [0.09, 0.02, 5.2]);
+}
+
+const sun = new pc.Entity("Late afternoon sun");
+sun.addComponent("light", {
+  type: "directional",
+  color: new pc.Color(1, 0.84, 0.68),
+  intensity: 1.65,
+  castShadows: true,
+  shadowResolution: 2048
+});
+sun.setEulerAngles(42, 28, 0);
+app.root.addChild(sun);
+
+function makeBuilding(x, z, width, depth, height, wallMat, name) {
+  const root = new pc.Entity(name);
+  app.root.addChild(root);
+  root.setPosition(x, 0, z);
+  addBox(root, name + " structure", wallMat, [0, height / 2, 0], [width, height, depth]);
+  const roadFaceX = x < 0 ? width / 2 + 0.035 : -width / 2 - 0.035;
+  const windowMat = MAT.glass;
+  const rows = Math.max(2, Math.floor(height / 3.1));
+  const cols = Math.max(2, Math.floor(depth / 2.8));
+  for (let row = 0; row < rows; row++) {
+    const y = 1.8 + row * 2.8;
+    if (y > height - 0.8) break;
+    for (let col = 0; col < cols; col++) {
+      const zPos = -depth / 2 + 1.25 + col * ((depth - 2.5) / Math.max(1, cols - 1));
+      addBox(root, name + " facade glass", windowMat, [roadFaceX, y, zPos], [0.07, 1.25, 1.05]);
+      if ((row + col) % 4 === 0) {
+        addBox(root, name + " lit window", MAT.glassLit, [roadFaceX + (x < 0 ? 0.045 : -0.045), y, zPos], [0.02, 0.18, 0.62]);
+      }
+    }
+  }
+  addBox(root, name + " roof cap", MAT.concrete, [0, height + 0.18, 0], [width + 0.5, 0.35, depth + 0.5]);
+  return root;
+}
+
+const towerMats = [
+  material("Sandstone facade", 0.49, 0.43, 0.34),
+  material("Lagos warm stone", 0.57, 0.54, 0.47),
+  material("VI white concrete", 0.70, 0.70, 0.66),
+  material("Smoked tower facade", 0.18, 0.22, 0.26)
+];
+
+makeBuilding(-17.5, -5, 11, 17, 18, towerMats[0], "Marina House");
+makeBuilding(17.5, -8, 12, 18, 27, towerMats[2], "Island Exchange");
+makeBuilding(-18, 22, 12, 18, 33, towerMats[3], "Victoria Tower");
+makeBuilding(18.2, 25, 13, 19, 22, towerMats[1], "Crest Residences");
+makeBuilding(-18.3, 53, 13, 20, 40, towerMats[2], "Marina Heights");
+makeBuilding(18.6, 55, 13, 20, 31, towerMats[0], "Lagos Commercial");
+makeBuilding(-19, 83, 14, 22, 24, towerMats[1], "Waterfront Suites");
+makeBuilding(19, 86, 14, 23, 37, towerMats[3], "Island Point");
+
+function makePalm(x, z, height = 5.8) {
+  const root = new pc.Entity("Lagos palm");
+  app.root.addChild(root);
+  root.setPosition(x, 0, z);
+  addCylinder(root, "Palm trunk", MAT.trunk, [0, height / 2, 0], [0.23, height / 2, 0.23]);
+  for (let i = 0; i < 7; i++) {
+    const angle = i * (Math.PI * 2 / 7);
+    const leaf = addBox(root, "Palm frond", MAT.palm,
+      [Math.sin(angle) * 1.05, height + Math.cos(angle) * 0.45, Math.cos(angle) * 1.05],
+      [0.20, 0.12, 2.4],
+      [Math.cos(angle) * 16, angle * 180 / Math.PI, -Math.sin(angle) * 16]);
+  }
+}
+for (let z = -22; z < 104; z += 19) {
+  makePalm(-13.3, z, 5.8 + (z % 2) * 0.2);
+  makePalm(13.3, z + 7, 5.5);
+}
+
+function makeStreetLamp(x, z) {
+  const root = new pc.Entity("Street lamp");
+  app.root.addChild(root);
+  root.setPosition(x, 0, z);
+  addCylinder(root, "Lamp post", MAT.dark, [0, 3.2, 0], [0.11, 3.2, 0.11]);
+  addBox(root, "Lamp arm", MAT.dark, [x < 0 ? 0.75 : -0.75, 6.25, 0], [1.5, 0.11, 0.12]);
+  addBox(root, "Lamp head", MAT.headlamp, [x < 0 ? 1.45 : -1.45, 6.1, 0], [0.55, 0.16, 0.32]);
+}
+for (let z = -18; z < 100; z += 27) {
+  makeStreetLamp(-10.7, z);
+  makeStreetLamp(10.7, z + 12);
+}
+
+// A small roadside kiosk gives the blockout a recognisably Lagos street edge.
+const kiosk = new pc.Entity("Marina roadside kiosk");
+app.root.addChild(kiosk);
+kiosk.setPosition(-13.7, 0, 12);
+addBox(kiosk, "Kiosk body", MAT.white, [0, 1.3, 0], [2.8, 2.6, 3.8]);
+addBox(kiosk, "Kiosk awning", MAT.yellow, [0, 2.72, 0], [3.1, 0.22, 4.1]);
+addBox(kiosk, "Kiosk opening", MAT.dark, [1.42, 1.45, 0], [0.06, 1.45, 2.3]);
+addBox(kiosk, "Kiosk counter", MAT.trunk, [1.52, 0.82, 0], [0.32, 0.13, 2.45]);
+addBox(kiosk, "Kiosk sign", MAT.sign, [0, 2.96, -0.3], [2.4, 0.42, 0.12]);
+
+// A compact Lagos Lagoon edge beyond the first Marina checkpoint.
+addBox(app.root, "Lagoon water", MAT.water, [43, -0.24, 53], [46, 0.3, 110]);
+addBox(app.root, "Lagoon promenade", MAT.concrete, [19.8, 0.06, 53], [2.1, 0.22, 108]);
+for (let z = 5; z < 104; z += 9) {
+  addBox(app.root, "Promenade bollard", MAT.dark, [18.8, 0.55, z], [0.16, 1.0, 0.16]);
+}
+makeBuilding(31, 52, 15, 24, 34, towerMats[2], "Lagoon View Tower");
+
+// Gidi Cruiser — original SUV blockout, designed as Naija City's own vehicle.
+const car = new pc.Entity("Gidi Cruiser");
+app.root.addChild(car);
+car.setPosition(-3.2, 0, 1.5);
+const carBody = addBox(car, "Gidi Cruiser body", MAT.dark, [0, 1.12, 0], [2.25, 0.82, 4.25]);
+addBox(car, "SUV bonnet", MAT.dark, [0, 1.55, 1.23], [2.05, 0.22, 1.28]);
+addBox(car, "SUV cabin", MAT.dark, [0, 2.02, -0.38], [1.78, 0.92, 2.08]);
+addBox(car, "Front windscreen", MAT.glass, [0, 2.18, 0.73], [1.62, 0.66, 0.06], [-19, 0, 0]);
+addBox(car, "Rear windscreen", MAT.glass, [0, 2.18, -1.42], [1.62, 0.66, 0.06], [19, 0, 0]);
+addBox(car, "Left side glass", MAT.glass, [-0.91, 2.15, -0.36], [0.06, 0.55, 1.76]);
+addBox(car, "Right side glass", MAT.glass, [0.91, 2.15, -0.36], [0.06, 0.55, 1.76]);
+addBox(car, "Front grille", MAT.silver, [0, 1.15, 2.14], [0.95, 0.28, 0.08]);
+addBox(car, "Front bumper", MAT.silver, [0, 0.68, 2.15], [2.22, 0.18, 0.18]);
+addBox(car, "Rear bumper", MAT.silver, [0, 0.68, -2.15], [2.22, 0.18, 0.18]);
+addBox(car, "Left headlamp", MAT.headlamp, [-0.82, 1.45, 2.16], [0.37, 0.2, 0.08]);
+addBox(car, "Right headlamp", MAT.headlamp, [0.82, 1.45, 2.16], [0.37, 0.2, 0.08]);
+addBox(car, "Left tail lamp", MAT.red, [-0.88, 1.38, -2.15], [0.22, 0.43, 0.08]);
+addBox(car, "Right tail lamp", MAT.red, [0.88, 1.38, -2.15], [0.22, 0.43, 0.08]);
+addBox(car, "Purple lower sill", MAT.purple, [0, 0.61, 0], [1.95, 0.08, 2.8]);
+addBox(car, "Purple cabin accent", MAT.purpleGlow, [0, 1.62, -0.42], [1.15, 0.035, 1.35]);
+const wheels = [];
+for (const x of [-1.12, 1.12]) {
+  for (const z of [-1.42, 1.42]) {
+    const wheel = addCylinder(car, "SUV wheel", MAT.black, [x, 0.57, z], [0.58, 0.46, 0.58], [0, 0, 90]);
+    addCylinder(wheel, "Alloy hub", MAT.silver, [0, 0, 0], [0.52, 1.03, 0.52]);
+    wheels.push(wheel);
+  }
+}
+
+// Parked yellow danfo minibus in the side bay.
+const danfo = new pc.Entity("Parked Lagos danfo");
+app.root.addChild(danfo);
+danfo.setPosition(6.4, 0, 17);
+addBox(danfo, "Danfo lower body", MAT.yellow, [0, 1.05, 0], [2.05, 1.65, 4.4]);
+addBox(danfo, "Danfo roof", MAT.yellow, [0, 2.12, -0.05], [1.95, 0.4, 3.0]);
+addBox(danfo, "Danfo windscreen", MAT.glass, [0, 1.72, 2.21], [1.7, 0.67, 0.05]);
+addBox(danfo, "Danfo left windows", MAT.glass, [-1.04, 1.68, -0.2], [0.05, 0.72, 2.4]);
+addBox(danfo, "Danfo right windows", MAT.glass, [1.04, 1.68, -0.2], [0.05, 0.72, 2.4]);
+for (const x of [-1.05, 1.05]) for (const z of [-1.45, 1.42]) {
+  addCylinder(danfo, "Danfo tyre", MAT.black, [x, 0.48, z], [0.48, 0.36, 0.48], [0, 0, 90]);
+}
+
+// Player avatar for the first movement and vehicle-entry test.
+const player = new pc.Entity("Player — Karo test avatar");
+app.root.addChild(player);
+player.setPosition(0, 0, -2.8);
+addBox(player, "Karo torso", MAT.shirt, [0, 1.22, 0], [0.65, 0.82, 0.36]);
+addShape(player, "Karo head", "sphere", MAT.skin, [0, 1.88, 0], [0.34, 0.38, 0.34]);
+addBox(player, "Karo left arm", MAT.shirt, [-0.43, 1.26, 0.02], [0.22, 0.72, 0.24], [0, 0, -9]);
+addBox(player, "Karo right arm", MAT.shirt, [0.43, 1.26, 0.02], [0.22, 0.72, 0.24], [0, 0, 9]);
+addBox(player, "Karo left leg", MAT.trousers, [-0.18, 0.48, 0], [0.23, 0.72, 0.26]);
+addBox(player, "Karo right leg", MAT.trousers, [0.18, 0.48, 0], [0.23, 0.72, 0.26]);
+
+// Golden arrival marker on Marina Road.
+const marker = new pc.Entity("Marina checkpoint");
+app.root.addChild(marker);
+marker.setPosition(0, 0.15, 77);
+addCylinder(marker, "Checkpoint base", MAT.gold, [0, 0, 0], [2.5, 0.09, 2.5]);
+addCylinder(marker, "Checkpoint beacon", MAT.gold, [0, 2.2, 0], [0.12, 2.2, 0.12]);
+addShape(marker, "Checkpoint crown", "torus", MAT.gold, [0, 4.3, 0], [1.0, 1.0, 1.0], [90, 0, 0]);
+
+const camera = new pc.Entity("Third person camera");
+camera.addComponent("camera", {
+  clearColor: new pc.Color(0.55, 0.63, 0.72),
+  fov: 62,
+  nearClip: 0.1,
+  farClip: 350
+});
+app.root.addChild(camera);
+
+let driving = false;
+let carSpeed = 0;
+let carYaw = 0;
+let playerYaw = 0;
+let playerX = 0;
+let playerZ = -2.8;
+let joystickX = 0;
+let joystickY = 0;
+let joystickPointer = null;
+let reachedMarina = false;
+const active = { left: false, right: false, gas: false, brake: false };
+const keys = new Set();
+
+const modeText = document.getElementById("modeText");
+const speedText = document.getElementById("speedText");
+const objective = document.getElementById("objective");
+const hintText = document.getElementById("hintText");
+const enterBtn = document.getElementById("enterBtn");
+const driveControls = document.getElementById("driveControls");
+const toast = document.getElementById("toast");
+
+let toastTimer = null;
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
+}
+
+window.addEventListener("keydown", (event) => {
+  keys.add(event.code);
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(event.code)) event.preventDefault();
+  if (event.code === "KeyE" && !event.repeat) toggleVehicle();
+});
+window.addEventListener("keyup", (event) => keys.delete(event.code));
+window.addEventListener("blur", () => {
+  keys.clear();
+  for (const name of Object.keys(active)) active[name] = false;
+});
+
+function setDriveControlsVisible(visible) {
+  driveControls.style.display = visible ? "flex" : "none";
+  enterBtn.textContent = visible ? "EXIT VEHICLE" : "ENTER GIDI CRUISER";
+  modeText.textContent = visible ? "DRIVING" : "ON FOOT";
+  hintText.textContent = visible
+    ? "W / DRIVE TO ACCELERATE · S / BRAKE · A D TO STEER"
+    : "WASD / ARROWS TO WALK · E TO ENTER · DRAG JOYSTICK ON TOUCH";
+}
+
+function toggleVehicle() {
+  if (!driving) {
+    const dx = playerX - car.getPosition().x;
+    const dz = playerZ - car.getPosition().z;
+    if (Math.hypot(dx, dz) > 6.5) {
+      showToast("MOVE CLOSER TO YOUR GIDI CRUISER");
+      return;
+    }
+    driving = true;
+    player.enabled = false;
+    carSpeed = 0;
+    setDriveControlsVisible(true);
+    objective.textContent = "Drive down Marina Road and reach the golden checkpoint.";
+    showToast("GIDI CRUISER READY");
+  } else {
+    driving = false;
+    const p = car.getPosition();
+    playerX = p.x + 3.0;
+    playerZ = p.z - 0.5;
+    player.setPosition(playerX, 0, playerZ);
+    player.enabled = true;
+    carSpeed = 0;
+    setDriveControlsVisible(false);
+    objective.textContent = "Walk around Lagos Island or get back into your Gidi Cruiser.";
+    showToast("YOU LEFT THE VEHICLE");
+  }
+}
+enterBtn.addEventListener("click", toggleVehicle);
+
+document.querySelectorAll("[data-control]").forEach((button) => {
+  const name = button.dataset.control;
+  const down = (event) => {
+    event.preventDefault();
+    active[name] = true;
+    button.classList.add("active");
+    if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
+  };
+  const up = (event) => {
+    event.preventDefault();
+    active[name] = false;
+    button.classList.remove("active");
+  };
+  button.addEventListener("pointerdown", down);
+  button.addEventListener("pointerup", up);
+  button.addEventListener("pointercancel", up);
+  button.addEventListener("lostpointercapture", up);
+});
+
+const movePad = document.getElementById("movePad");
+const moveKnob = document.getElementById("moveKnob");
+function updateJoystick(event) {
+  const rect = movePad.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const max = rect.width * 0.34;
+  let dx = event.clientX - cx;
+  let dy = event.clientY - cy;
+  const length = Math.hypot(dx, dy);
+  if (length > max) {
+    dx = dx / length * max;
+    dy = dy / length * max;
+  }
+  joystickX = dx / max;
+  joystickY = -dy / max;
+  moveKnob.style.transform = "translate(" + dx + "px," + dy + "px)";
+}
+movePad.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  joystickPointer = event.pointerId;
+  movePad.setPointerCapture(event.pointerId);
+  updateJoystick(event);
+});
+movePad.addEventListener("pointermove", (event) => {
+  if (event.pointerId === joystickPointer) updateJoystick(event);
+});
+function resetJoystick(event) {
+  if (event.pointerId !== joystickPointer) return;
+  joystickPointer = null;
+  joystickX = 0;
+  joystickY = 0;
+  moveKnob.style.transform = "translate(0,0)";
+}
+movePad.addEventListener("pointerup", resetJoystick);
+movePad.addEventListener("pointercancel", resetJoystick);
+movePad.addEventListener("lostpointercapture", resetJoystick);
+
+function key(name) { return keys.has(name); }
+function smoothToward(value, target, amount) { return value + (target - value) * Math.min(1, amount); }
+
+function updateWalk(dt) {
+  let x = joystickX + (key("KeyD") || key("ArrowRight") ? 1 : 0) - (key("KeyA") || key("ArrowLeft") ? 1 : 0);
+  let z = joystickY + (key("KeyW") || key("ArrowUp") ? 1 : 0) - (key("KeyS") || key("ArrowDown") ? 1 : 0);
+  const length = Math.hypot(x, z);
+  if (length > 1) { x /= length; z /= length; }
+  if (length > 0.08) {
+    const speed = 6.2;
+    playerX += x * speed * dt;
+    playerZ += z * speed * dt;
+    playerX = Math.max(-8.2, Math.min(8.2, playerX));
+    playerZ = Math.max(-50, Math.min(90, playerZ));
+    playerYaw = Math.atan2(x, z);
+    player.setPosition(playerX, 0, playerZ);
+    player.setEulerAngles(0, playerYaw * 180 / Math.PI, 0);
+  }
+  const dist = Math.hypot(playerX - car.getPosition().x, playerZ - car.getPosition().z);
+  enterBtn.style.opacity = dist < 7.5 ? "1" : "0.55";
+  if (dist < 7.5 && objective.textContent.indexOf("Walk to your") === 0) {
+    objective.textContent = "You are beside your Gidi Cruiser. Tap ENTER GIDI CRUISER.";
+  }
+}
+
+function updateDrive(dt) {
+  const throttle = (active.gas || key("KeyW") || key("ArrowUp") ? 1 : 0) - (active.brake || key("KeyS") || key("ArrowDown") ? 1 : 0);
+  const steer = (active.right || key("KeyD") || key("ArrowRight") ? 1 : 0) - (active.left || key("KeyA") || key("ArrowLeft") ? 1 : 0);
+  carSpeed += throttle * 13.5 * dt;
+  if (throttle === 0) carSpeed = smoothToward(carSpeed, 0, dt * 0.62);
+  if (active.brake || key("KeyS") || key("ArrowDown")) carSpeed = smoothToward(carSpeed, 0, dt * 2.4);
+  carSpeed = Math.max(-7, Math.min(25, carSpeed));
+  const steeringEffect = Math.min(1.3, Math.abs(carSpeed) / 7);
+  carYaw += steer * steeringEffect * dt * (carSpeed >= 0 ? 1 : -1);
+  const p = car.getPosition();
+  const nextX = p.x + Math.sin(carYaw) * carSpeed * dt;
+  const nextZ = p.z + Math.cos(carYaw) * carSpeed * dt;
+  car.setPosition(Math.max(-8.2, Math.min(8.2, nextX)), 0, Math.max(-50, Math.min(92, nextZ)));
+  car.setEulerAngles(0, carYaw * 180 / Math.PI, 0);
+  for (const wheel of wheels) wheel.rotate(carSpeed * dt * 110, 0, 0);
+  speedText.textContent = String(Math.round(Math.abs(carSpeed) * 3.6));
+  if (!reachedMarina && car.getPosition().z > 72) {
+    reachedMarina = true;
+    objective.textContent = "Checkpoint reached. First Marina drive complete — test the road and return to the city.";
+    showToast("MARINA CHECKPOINT REACHED");
+  }
+}
+
+function updateCamera() {
+  const target = driving ? car.getPosition() : player.getPosition();
+  const yaw = driving ? carYaw : playerYaw;
+  const distance = driving ? 10.5 : 8.5;
+  const height = driving ? 5.0 : 4.6;
+  const tx = target.x - Math.sin(yaw) * distance;
+  const tz = target.z - Math.cos(yaw) * distance;
+  camera.setPosition(tx, height, tz);
+  camera.lookAt(target.x, target.y + (driving ? 1.45 : 1.1), target.z + (driving ? 1.1 : 0.2));
+}
+
+let speedTimer = 0;
+app.on("update", (dt) => {
+  const safeDt = Math.min(dt, 0.05);
+  if (driving) updateDrive(safeDt);
+  else {
+    updateWalk(safeDt);
+    speedTimer += safeDt;
+    if (speedTimer > 0.15) { speedText.textContent = "0"; speedTimer = 0; }
+  }
+  updateCamera();
+});
+
+setDriveControlsVisible(false);
+camera.setPosition(0, 5.2, -13);
+camera.lookAt(-1, 1, 2);
+showToast("WELCOME TO LAGOS ISLAND");
