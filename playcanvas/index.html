@@ -85,6 +85,21 @@
     </div>
     <div class="hint" id="hintText">WASD / ARROWS TO WALK · E TO ENTER · DRAG JOYSTICK ON TOUCH</div>
   </div>
-  <script type="module" src="./src/main.js"></script>
+  <script type="module">
+  function showStartupError(error) {
+    let panel = document.getElementById("startupError");
+    if (!panel) {
+      panel = document.createElement("pre");
+      panel.id = "startupError";
+      panel.style.cssText = "position:fixed;z-index:9999;inset:12px;overflow:auto;margin:0;padding:18px;border:2px solid #ef7777;border-radius:14px;background:#160d12;color:#fff;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 12px 40px #000b";
+      document.body.appendChild(panel);
+    }
+    const detail = error && (error.stack || error.message) ? (error.stack || error.message) : String(error || "Unknown browser error");
+    panel.textContent = "NAIJA CITY COULD NOT START\n\n" + detail + "\n\nPlease take a screenshot of this message and send it to ChatGPT. It will help identify the exact problem.";
+  }
+  window.addEventListener("error", event => showStartupError(event.error || event.message));
+  window.addEventListener("unhandledrejection", event => showStartupError(event.reason));
+  import("./src/main.js").catch(showStartupError);
+</script>
 </body>
 </html>
