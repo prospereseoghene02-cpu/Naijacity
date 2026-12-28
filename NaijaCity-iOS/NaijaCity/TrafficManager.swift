@@ -15,19 +15,23 @@ final class TrafficVehicle {
     var progress: Float
     var currentSpeed: Float = 0
     var isPromotedToPhysics = false
+    var isWaitingForRespawn = false
+    let spawnFraction: Float
 
     init(
         id: UUID = UUID(),
         node: SCNNode,
         laneIndex: Int,
         waypointIndex: Int,
-        progress: Float = 0
+        progress: Float = 0,
+        spawnFraction: Float = 0
     ) {
         self.id = id
         self.node = node
         self.laneIndex = laneIndex
         self.waypointIndex = waypointIndex
         self.progress = progress
+        self.spawnFraction = spawnFraction
     }
 }
 
@@ -120,7 +124,8 @@ final class TrafficManager {
                         node: node,
                         laneIndex: laneIndex,
                         waypointIndex: location.segmentIndex,
-                        progress: location.segmentProgress
+                        progress: location.segmentProgress,
+                        spawnFraction: routeFraction
                     )
                 )
             }
@@ -134,11 +139,43 @@ final class TrafficManager {
     ) {
         let dt = max(0.001, min(deltaTime, 0.05))
 
-        for vehicle in vehicles where !vehicle.isPromotedToPhysics {
+        for vehicle in vehicles {
+            guard !vehicle.isPromotedToPhysics else { continue }
             let lane = lanes[vehicle.laneIndex]
             guard lane.count >= 2 else { continue }
 
-            let nextIndex = (vehicle.waypointIndex + 1) % lane.count
+            let respawnLocation = location(on: lane, at: vehicle.spawnFraction)
+            if vehicle.isWaitingForRespawn {
+                // Re-enter traffic only when the vehicle's original route position
+                // is close enough to the currently active player sector.
+                if distance(respawnLocation.position, playerPosition) < despawnRadius * 0.72 {
+                    vehicle.waypointIndex = respawnLocation.segmentIndex
+                    vehicle.progress = respawnLocation.segmentProgress
+                    vehicle.node.position = respawnLocation.position
+                    vehicle.node.eulerAngles.y = respawnLocation.yaw
+                    vehicle.node.isHidden = false
+                    vehicle.currentSpeed = 0
+                    vehicle.isWaitingForRespawn = false
+                }
+                continue
+            }
+
+            let playerDistance = distance(vehicle.node.position, playerPosition)
+            if playerDistance > despawnRadius {
+                vehicle.node.isHidden = true
+                vehicle.isWaitingForRespawn = true
+                vehicle.currentSpeed = 0
+                continue
+            }
+
+            let nextIndex = vehicle.waypointIndex + 1
+            guard nextIndex < lane.count else {
+                vehicle.node.isHidden = true
+                vehicle.isWaitingForRespawn = true
+                vehicle.currentSpeed = 0
+                continue
+            }
+
             let currentWaypoint = lane[vehicle.waypointIndex]
             let targetWaypoint = lane[nextIndex]
             let currentPosition = vehicle.node.position
@@ -165,23 +202,35 @@ final class TrafficManager {
             }
 
             let response: Float = targetSpeed < vehicle.currentSpeed ? 6.0 : 2.8
-            let blend = min(1, dt * response)
-            vehicle.currentSpeed = lerp(vehicle.currentSpeed, targetSpeed, t: blend)
+            vehicle.currentSpeed = lerp(
+                vehicle.currentSpeed,
+                targetSpeed,
+                t: min(1, dt * response)
+            )
 
-            let travelledFraction = vehicle.currentSpeed * dt / segmentLength
-            vehicle.progress += travelledFraction
+            vehicle.progress += vehicle.currentSpeed * dt / segmentLength
 
             while vehicle.progress >= 1 {
                 vehicle.progress -= 1
-                vehicle.waypointIndex = nextIndex
-                if vehicle.waypointIndex >= lane.count {
-                    vehicle.waypointIndex = 0
+                vehicle.waypointIndex += 1
+
+                // Each lane is one-way. At its terminal waypoint the car leaves
+                // this sector rather than reversing down the same carriageway.
+                if vehicle.waypointIndex >= lane.count - 1 {
+                    vehicle.node.isHidden = true
+                    vehicle.isWaitingForRespawn = true
+                    vehicle.currentSpeed = 0
+                    break
                 }
             }
 
-            let activeSegmentEnd = (vehicle.waypointIndex + 1) % lane.count
+            if vehicle.isWaitingForRespawn {
+                continue
+            }
+
+            let activeNextIndex = vehicle.waypointIndex + 1
             let from = lane[vehicle.waypointIndex].position
-            let to = lane[activeSegmentEnd].position
+            let to = lane[activeNextIndex].position
             let t = min(1, max(0, vehicle.progress))
 
             vehicle.node.position = SCNVector3(
@@ -192,24 +241,19 @@ final class TrafficManager {
 
             let yaw = atan2(-(to.x - from.x), -(to.z - from.z))
             vehicle.node.eulerAngles = SCNVector3(0, yaw, 0)
+        }
 
-            let playerDistance = distance(vehicle.node.position, playerPosition)
-            if playerDistance > despawnRadius {
-                // Re-seed a distant car at a spaced point on its route rather than
-                // allowing remote traffic to accumulate outside the active sector.
-                let countForLane = vehiclesPerLane(at: vehicle.laneIndex)
-                let slot = vehicles
-                    .filter { $0.laneIndex == vehicle.laneIndex }
-                    .sorted { $0.id.uuidString < $1.id.uuidString }
-                    .firstIndex { $0.id == vehicle.id } ?? 0
-                let fraction = (Float(slot) + 0.5) / Float(max(1, countForLane))
-                let location = location(on: lane, at: fraction)
-                vehicle.waypointIndex = location.segmentIndex
-                vehicle.progress = location.segmentProgress
-                vehicle.node.position = location.position
-                vehicle.node.eulerAngles.y = location.yaw
-                vehicle.currentSpeed = 0
-            }
+        // Remove physics-promoted crash vehicles once they leave the active area.
+        let expiredPhysicsVehicles = vehicles.filter {
+            $0.isPromotedToPhysics
+                && distance($0.node.presentation.position, playerPosition) > despawnRadius
+        }
+        for vehicle in expiredPhysicsVehicles {
+            vehicle.node.removeFromParentNode()
+        }
+        if !expiredPhysicsVehicles.isEmpty {
+            let expiredIDs = Set(expiredPhysicsVehicles.map(\.id))
+            vehicles.removeAll { expiredIDs.contains($0.id) }
         }
     }
 
