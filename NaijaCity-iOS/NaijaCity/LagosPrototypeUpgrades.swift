@@ -2,7 +2,7 @@ import SwiftUI
 import SceneKit
 import UIKit
 
-enum CameraPreset: String, CaseIterable, Identifiable {
+enum CameraPreset: String, CaseIterable, Identifiable, Hashable {
     case chase = "Chase"
     case hood = "Hood"
     case cockpit = "Cockpit"
@@ -18,7 +18,7 @@ enum CameraPreset: String, CaseIterable, Identifiable {
     }
 }
 
-enum DriveMode: String, CaseIterable, Identifiable {
+enum DriveMode: String, CaseIterable, Identifiable, Hashable {
     case comfort = "Comfort"
     case sportPlus = "Sport+"
 
