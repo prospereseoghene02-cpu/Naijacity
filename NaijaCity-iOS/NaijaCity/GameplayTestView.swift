@@ -40,6 +40,11 @@ struct GameplayTestView: View {
                         Text(String(format: "SPEED  %.0f km/h", game.speedKmh))
                             .font(.title3.monospacedDigit().bold())
                             .foregroundStyle(.yellow)
+
+                        StreamingDebugHUD(
+                            loadedSectors: game.loadedSectors,
+                            installedBytes: game.installedPackBytes
+                        )
                     }
                     .padding(13)
                     .background(.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 14))
@@ -180,6 +185,8 @@ final class GameplayTestController: ObservableObject {
     @Published var timeOfDay: TimeOfDay = .sunset
     @Published var cameraPreset: CameraPreset = .chase
     @Published var driveMode: DriveMode = .comfort
+    @Published var loadedSectors: [String] = []
+    @Published var installedPackBytes: Int64 = 0
 
     var inputGas = false
     var inputBrake = false
@@ -193,6 +200,8 @@ final class GameplayTestController: ObservableObject {
     private var physicsVehicle: SCNPhysicsVehicle!
     private var timer: Timer?
     private var playerYaw: Float = 0
+    private var contentPackManager: ContentPackManager?
+    private var sectorStreamer: SectorStreamer?
 
     private let roadWidth: CGFloat = 22
 
@@ -207,6 +216,7 @@ final class GameplayTestController: ObservableObject {
         buildGidiCruiser()
         applyLighting(for: timeOfDay)
         applyCameraSettings()
+        setupSectorStreaming()
 
         cameraNode.position = SCNVector3(4, 4.2, 11)
         cameraNode.look(at: SCNVector3(4, 1, 2))
@@ -411,10 +421,8 @@ final class GameplayTestController: ObservableObject {
             facade: UIColor(red: 0.56, green: 0.52, blue: 0.44, alpha: 1)
         )
 
-        // Reusable cable-stayed bridge span inspired by the Lekki–Ikoyi crossing.
-        let cableBridge = LagosBridgeBuilder.makeBridgeSpan(length: 140, width: 18)
-        cableBridge.position = SCNVector3(0, 5.2, -151)
-        scene.rootNode.addChildNode(cableBridge)
+        // The Lekki–Ikoyi cable bridge is attached by SectorStreamer when its
+        // sector enters the player's load radius.
 
         for z in stride(from: -8, through: -130, by: -24) {
             buildPalm(at: SCNVector3(-16, 0, Float(z)))
@@ -669,6 +677,13 @@ final class GameplayTestController: ObservableObject {
     private func tick() {
         let carPosition = chassisNode.presentation.position
         let playerPosition = playerNode.presentation.position
+        let activePosition = mode == .inVehicle ? carPosition : playerPosition
+
+        sectorStreamer?.update(playerPosition: activePosition)
+        let currentSectorIDs = sectorStreamer?.loadedSectorIDs ?? []
+        if loadedSectors != currentSectorIDs {
+            loadedSectors = currentSectorIDs
+        }
 
         let dx = playerPosition.x - carPosition.x
         let dz = playerPosition.z - carPosition.z
@@ -762,6 +777,124 @@ final class GameplayTestController: ObservableObject {
             t: smoothing
         )
         cameraNode.look(at: targetLook)
+    }
+
+    private func setupSectorStreaming() {
+        guard let manager = try? ContentPackManager() else { return }
+        contentPackManager = manager
+
+        Task { [weak self] in
+            let packRootURL = await manager.rootDirectoryURL()
+            guard let self else { return }
+
+            let sectors = self.makeLagosSectors()
+            self.sectorStreamer = SectorStreamer(
+                rootNode: self.scene.rootNode,
+                packRootURL: packRootURL,
+                sectors: sectors
+            )
+
+            let initialPosition = self.mode == .inVehicle
+                ? self.chassisNode.presentation.position
+                : self.playerNode.presentation.position
+            self.sectorStreamer?.update(playerPosition: initialPosition)
+            self.refreshInstalledPackStorage()
+        }
+    }
+
+    /// Call after a content pack finishes installing to refresh the debug HUD.
+    func refreshInstalledPackStorage() {
+        guard let manager = contentPackManager else { return }
+
+        Task { [weak self] in
+            let bytes = (try? await manager.totalInstalledBytes()) ?? 0
+            guard let self else { return }
+            self.installedPackBytes = bytes
+        }
+    }
+
+    private func makeLagosSectors() -> [WorldSector] {
+        [
+            WorldSector(
+                id: "cms_core",
+                packID: "lagos_cms_pack_v1",
+                center: SCNVector3(0, 0, 0),
+                loadRadius: 240,
+                unloadRadius: 320,
+                buildNode: { packDirectory in
+                    if let packed = SectorAssetLoader.loadScene(
+                        from: packDirectory,
+                        candidates: ["cms_block.scn", "cms_block.usdz"]
+                    ) {
+                        return packed
+                    }
+
+                    let node = SCNNode()
+                    node.name = "CMS streamed fallback details"
+
+                    let lowRise = SCNBox(width: 24, height: 12, length: 22, chamferRadius: 0.12)
+                    lowRise.firstMaterial?.diffuse.contents = UIColor(
+                        red: 0.45, green: 0.40, blue: 0.34, alpha: 1
+                    )
+                    let building = SCNNode(geometry: lowRise)
+                    building.position = SCNVector3(35, 6, -18)
+                    node.addChildNode(building)
+
+                    let annex = SCNBox(width: 17, height: 9, length: 18, chamferRadius: 0.1)
+                    annex.firstMaterial?.diffuse.contents = UIColor(
+                        red: 0.31, green: 0.36, blue: 0.39, alpha: 1
+                    )
+                    let annexNode = SCNNode(geometry: annex)
+                    annexNode.position = SCNVector3(-55, 4.5, -72)
+                    node.addChildNode(annexNode)
+
+                    return node
+                }
+            ),
+            WorldSector(
+                id: "lekki_ikoyi_span",
+                packID: "bridge_arteries_v1",
+                center: SCNVector3(0, 6, -175),
+                loadRadius: 260,
+                unloadRadius: 350,
+                buildNode: { packDirectory in
+                    if let packed = SectorAssetLoader.loadScene(
+                        from: packDirectory,
+                        candidates: [
+                            "lekki_ikoyi_bridge.scn",
+                            "lekki_ikoyi_bridge.usdz"
+                        ]
+                    ) {
+                        return packed
+                    }
+
+                    let bridge = LagosBridgeBuilder.makeBridgeSpan()
+                    bridge.position = SCNVector3(0, 0, 0)
+                    bridge.eulerAngles.x = -0.07
+                    return bridge
+                }
+            ),
+            WorldSector(
+                id: "third_mainland_interchange",
+                packID: "third_mainland_pack_v1",
+                center: SCNVector3(0, 12, -430),
+                loadRadius: 320,
+                unloadRadius: 420,
+                buildNode: { packDirectory in
+                    if let packed = SectorAssetLoader.loadScene(
+                        from: packDirectory,
+                        candidates: [
+                            "third_mainland_interchange.scn",
+                            "third_mainland_interchange.usdz"
+                        ]
+                    ) {
+                        return packed
+                    }
+
+                    return ThirdMainlandInterchangeBuilder.makeInterchange()
+                }
+            )
+        ]
     }
 
     private func lerp(from: SCNVector3, to: SCNVector3, t: Float) -> SCNVector3 {
