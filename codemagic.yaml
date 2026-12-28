@@ -37,6 +37,7 @@ workflows:
 
       - name: Build Naija City
         script: |
+          set -e
           cd "$PWD/extracted/NaijaCity"
 
           xcodebuild \
@@ -44,23 +45,34 @@ workflows:
             -scheme NaijaCity \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build \
+            -derivedDataPath "$PWD/build" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Package Naija City app
+      - name: Find and package Naija City app
         script: |
           set -e
-          mkdir -p artifacts
+          mkdir -p "$PWD/artifacts"
 
-          APP_PATH="$PWD/extracted/NaijaCity/build/Build/Products/Release-iphoneos/NaijaCity.app"
+          PROJECT_DIR="$PWD/extracted/NaijaCity"
 
-          if [ ! -d "$APP_PATH" ]; then
-            echo "ERROR: NaijaCity.app was not generated."
+          echo "Searching for generated application..."
+
+          find "$PROJECT_DIR" -type d -name "*.app" -print
+
+          APP_PATH=$(find "$PROJECT_DIR/build" -type d -name "*.app" -print -quit)
+
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: No .app bundle was found."
+            echo "Build directory contents:"
+            find "$PROJECT_DIR/build" -maxdepth 7 -print || true
             exit 1
           fi
 
-          ditto "$APP_PATH" artifacts/NaijaCity.app
+          echo "Found application: $APP_PATH"
+
+          ditto "$APP_PATH" "$PWD/artifacts/NaijaCity.app"
+
           echo "Naija City app packaged successfully."
 
     artifacts:
