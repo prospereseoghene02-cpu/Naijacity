@@ -3,6 +3,7 @@ import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js?v=3";
 import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=5";
 import { stepVehicleDynamics, GIDI_CRUISER_PROFILE } from "./vehicles/VehicleDynamics.js?v=3";
 import { getMobileQualityProfile } from "./config/MobileQuality.js?v=1";
+import { stepWheelSuspension } from "./vehicles/VehicleSuspension.js?v=1";
 
 const canvas = document.getElementById("application-canvas");
 const app = new pc.Application(canvas);
@@ -306,7 +307,7 @@ for (const x of [-1.12, 1.12]) {
     const wheel = addCylinder(car, "SUV wheel", MAT.black, [x, 0.39, z], [0.58, 0.46, 0.58], [0, 0, 90]);
     const hub = addCylinder(wheel, "Alloy hub", MAT.silver, [0, 0, 0], [0.52, 1.03, 0.52]);
     wheels.push(wheel);
-    wheelRig.push({ wheel, hub, frontAxle, baseX: x, baseY: 0.39, baseZ: z });
+    wheelRig.push({ wheel, hub, frontAxle, baseX: x, baseY: 0.39, baseZ: z, suspension: { offset: 0 } });
   }
 }
 
@@ -652,6 +653,13 @@ function updateDrive(dt) {
   const spinDegrees = wheelSpinRadians * 180 / Math.PI;
   for (const item of wheelRig) {
     const steeringDegrees = item.frontAxle ? visualSteer * 180 / Math.PI : 0;
+    const cornerX = boundedX + Math.cos(carYaw) * item.baseX + Math.sin(carYaw) * item.baseZ;
+    const cornerZ = boundedZ - Math.sin(carYaw) * item.baseX + Math.cos(carYaw) * item.baseZ;
+    const sampledHeight = lagosBridges.getSurfaceHeightAt(cornerX, cornerZ);
+    const cornerHeight = sampledHeight === null ? (roadHeight === null ? 0 : roadHeight) : sampledHeight;
+    const travelOffset = stepWheelSuspension(item.suspension, cornerHeight,
+      roadHeight === null ? 0 : roadHeight, dt, GIDI_CRUISER_PROFILE);
+    item.wheel.setLocalPosition(item.baseX, item.baseY + travelOffset, item.baseZ);
     item.wheel.setLocalEulerAngles(spinDegrees, steeringDegrees, 90);
   }
   speedText.textContent = String(Math.round(Math.abs(carSpeed) * 3.6));
