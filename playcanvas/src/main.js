@@ -1,6 +1,7 @@
 import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
 import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js?v=2";
 import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=4";
+import { stepVehicleDynamics, GIDI_CRUISER_PROFILE } from "./vehicles/VehicleDynamics.js?v=1";
 
 const canvas = document.getElementById("application-canvas");
 const app = new pc.Application(canvas);
@@ -521,14 +522,18 @@ function updateWalk(dt) {
 }
 
 function updateDrive(dt) {
-  const throttle = (active.gas || key("KeyW") || key("ArrowUp") ? 1 : 0) - (active.brake || key("KeyS") || key("ArrowDown") ? 1 : 0);
-  const steer = (active.right || key("KeyD") || key("ArrowRight") ? 1 : 0) - (active.left || key("KeyA") || key("ArrowLeft") ? 1 : 0);
-  carSpeed += throttle * 13.5 * dt;
-  if (throttle === 0) carSpeed = smoothToward(carSpeed, 0, dt * 0.62);
-  if (active.brake || key("KeyS") || key("ArrowDown")) carSpeed = smoothToward(carSpeed, 0, dt * 2.4);
-  carSpeed = Math.max(-7, Math.min(25, carSpeed));
-  const steeringEffect = Math.min(1.3, Math.abs(carSpeed) / 7);
-  carYaw += steer * steeringEffect * dt * (carSpeed >= 0 ? 1 : -1);
+  const throttle = (active.gas || key("KeyW") || key("ArrowUp") ? 1 : 0) -
+    (active.brake || key("KeyS") || key("ArrowDown") ? 1 : 0);
+  const steer = (active.right || key("KeyD") || key("ArrowRight") ? 1 : 0) -
+    (active.left || key("KeyA") || key("ArrowLeft") ? 1 : 0);
+  const dynamics = stepVehicleDynamics(
+    { speed: carSpeed, yaw: carYaw },
+    { throttle, steer },
+    dt,
+    GIDI_CRUISER_PROFILE
+  );
+  carSpeed = dynamics.speed;
+  carYaw = dynamics.yaw;
   const p = car.getPosition();
   const nextX = p.x + Math.sin(carYaw) * carSpeed * dt;
   const nextZ = p.z + Math.cos(carYaw) * carSpeed * dt;
