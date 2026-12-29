@@ -272,6 +272,7 @@ let joystickX = 0;
 let joystickY = 0;
 let joystickPointer = null;
 let reachedMarina = false;
+let reachedBridgeExit = false;
 const active = { left: false, right: false, gas: false, brake: false };
 const keys = new Set();
 
@@ -323,7 +324,7 @@ function toggleVehicle() {
     player.enabled = false;
     carSpeed = 0;
     setDriveControlsVisible(true);
-    objective.textContent = "Drive down Marina Road and reach the golden checkpoint.";
+    objective.textContent = "Drive along Marina Road, take the rising access ramp and cross the Lekki–Ikoyi Link Bridge.";
     showToast("GIDI CRUISER READY");
   } else {
     driving = false;
@@ -445,8 +446,14 @@ function updateDrive(dt) {
   speedText.textContent = String(Math.round(Math.abs(carSpeed) * 3.6));
   if (!reachedMarina && car.getPosition().z > 72) {
     reachedMarina = true;
-    objective.textContent = "Checkpoint reached. First Marina drive complete — test the road and return to the city.";
-    showToast("MARINA CHECKPOINT REACHED");
+    objective.textContent = "You are crossing the Lekki–Ikoyi Link Bridge. Follow the curve towards the far shore.";
+    showToast("LEKKI–IKOYI BRIDGE CROSSING");
+  }
+  const carPosition = car.getPosition();
+  if (!reachedBridgeExit && Math.hypot(carPosition.x - 72, carPosition.z - 101) < 12) {
+    reachedBridgeExit = true;
+    objective.textContent = "Bridge crossing complete. Explore the waterfront or head back towards Marina.";
+    showToast("LEKKI–IKOYI CROSSING COMPLETE");
   }
 }
 
