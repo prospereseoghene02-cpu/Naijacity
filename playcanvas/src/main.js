@@ -474,7 +474,16 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
 }
 
-const storyMission = new StoryMission({ objectiveElement: objective, walletElement: walletText, onToast: showToast });
+const storyMission = new StoryMission({
+  objectiveElement: objective,
+  walletElement: walletText,
+  dialoguePanel: document.getElementById("dialoguePanel"),
+  speakerElement: document.getElementById("dialogueSpeaker"),
+  lineElement: document.getElementById("dialogueLine"),
+  continueButton: document.getElementById("dialogueContinue"),
+  onToast: showToast
+});
+document.getElementById("dialogueContinue").addEventListener("click", () => storyMission.advanceDialogue());
 
 window.addEventListener("keydown", (event) => {
   keys.add(event.code);
@@ -627,6 +636,7 @@ function updateWalk(dt) {
 }
 
 function updateDrive(dt) {
+  if (storyMission.isDialogueOpen()) { carSpeed = 0; return; }
   const throttle = (active.gas || key("KeyW") || key("ArrowUp") ? 1 : 0) -
     (active.brake || key("KeyS") || key("ArrowDown") ? 1 : 0);
   const steer = (active.right || key("KeyD") || key("ArrowRight") ? 1 : 0) -
