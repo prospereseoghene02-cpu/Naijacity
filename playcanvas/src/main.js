@@ -1,4 +1,5 @@
 import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
+import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js";
 
 const canvas = document.getElementById("application-canvas");
 const app = new pc.Application(canvas);
@@ -11,7 +12,7 @@ app.scene.ambientLight = new pc.Color(0.42, 0.46, 0.54);
 app.scene.fog.type = pc.FOG_LINEAR;
 app.scene.fog.color = new pc.Color(0.55, 0.63, 0.72);
 app.scene.fog.start = 105;
-app.scene.fog.end = 250;
+app.scene.fog.end = 520;
 
 const mats = {};
 function material(name, r, g, b, roughness = 0.85, metalness = 0) {
@@ -71,7 +72,7 @@ function addCylinder(parent, name, mat, pos, scale, angles) {
   return addShape(parent, name, "cylinder", mat, pos, scale, angles);
 }
 
-const ground = addBox(app.root, "City terrain", MAT.grass, [0, -0.45, 35], [190, 0.8, 250]);
+const ground = addBox(app.root, "City terrain", MAT.grass, [0, -0.45, 42], [310, 0.8, 300]);
 addBox(app.root, "Marina boulevard asphalt", MAT.asphalt, [0, 0.02, 34], [19, 0.12, 160]);
 addBox(app.root, "Left pavement", MAT.sidewalk, [-11.2, 0.06, 34], [3.2, 0.22, 160]);
 addBox(app.root, "Right pavement", MAT.sidewalk, [11.2, 0.06, 34], [3.2, 0.22, 160]);
@@ -247,12 +248,17 @@ addCylinder(marker, "Checkpoint base", MAT.gold, [0, 0, 0], [2.5, 0.09, 2.5]);
 addCylinder(marker, "Checkpoint beacon", MAT.gold, [0, 2.2, 0], [0.12, 2.2, 0.12]);
 addShape(marker, "Checkpoint crown", "torus", MAT.gold, [0, 4.3, 0], [1.0, 1.0, 1.0], [90, 0, 0]);
 
+// First-pass landmark geometry for the two requested Lagos bridge references.
+// This is currently a visual greybox; elevated driving physics and access roads are separate work.
+const lagosBridges = new LagosBridgeNetwork(app);
+lagosBridges.build();
+
 const camera = new pc.Entity("Third person camera");
 camera.addComponent("camera", {
   clearColor: new pc.Color(0.55, 0.63, 0.72),
   fov: 62,
   nearClip: 0.1,
-  farClip: 350
+  farClip: 560
 });
 app.root.addChild(camera);
 
