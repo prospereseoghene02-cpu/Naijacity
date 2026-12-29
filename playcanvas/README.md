@@ -8,7 +8,7 @@ This folder is the first browser-based PlayCanvas test for Naija City. It is sep
 - Show a readable startup error with browser, screen and WebGL details if loading fails; show a warning if Safari loses the graphics context.
 - Test third-person follow camera and basic on-foot movement.
 - Test entering and exiting the original Gidi Cruiser blockout.
-- Test simple acceleration, braking, steering and touch controls.
+- Test progressive acceleration, service braking before reverse, reverse speed limiting, speed-sensitive steering and touch controls.
 - Test the initial Lagos Island / Marina street layout and HUD.
 - View first-pass Lekki–Ikoyi Link Bridge and Third Mainland Bridge/interchange landmark geometry.
 - Drive up the Marina-to-Lekki–Ikoyi access ramp; vehicle height follows sampled bridge and ramp surfaces.
@@ -36,6 +36,6 @@ Touch: drag the left virtual joystick to walk. Use the on-screen DRIVE, BRAKE, L
 
 This is a GAMEPLAY GREYBOX, not the finished Naija City art build. The bridge layouts and access roads are first-pass gameplay-scale approximations, not survey-accurate reconstructions. Elevated road height-following is a simple position sampler, not a complete suspension or tyre-contact simulation. Moving traffic is lane-following visual traffic with basic same-lane following gaps; it does not yet include collision detection/response, traffic lights, overtaking, or full traffic rules and signal control at every interchange. The Third Mainland mainline and both interchange ramp directions now have separate lane paths. The buildings, avatar and vehicles are procedural blockout geometry. This first pass does not yet include final character/vehicle assets, proper wheel suspension physics, traffic AI, collision response, mission scripting, interiors, audio, save data, multiplayer or production optimization.
 
-Next development passes should replace the blockout assets with original, detailed Nigerian environment and vehicle art, add a proper physics-based vehicle controller, and profile performance on iPad and lower-end phones.
+An original Gidi Cruiser handling profile now separates throttle, service braking, reverse, rolling resistance and speed-sensitive steering from the scene loop. This remains kinematic arcade handling, not tyre-contact or suspension physics. Next passes should replace the blockout vehicle meshes with original detailed Nigerian vehicle art, add wheel/suspension and collision physics, and profile performance on iPad and lower-end phones.
 
 The Unity files in Assets/ are intentionally retained and are not loaded by this PlayCanvas test.
