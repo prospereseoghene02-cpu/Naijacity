@@ -65,7 +65,7 @@
     </div>
     <div class="mission"><small>FIRST PLAYTEST · MARINA RUN</small><strong id="objective">Walk to your Gidi Cruiser, enter it and drive towards Marina.</strong></div>
     <div class="bottomStats">
-      <div class="stat"><small>WALLET</small><b>₦150,000</b></div>
+      <div class="stat"><small>WALLET</small><b id="walletText">₦150,000</b></div>
       <div class="stat"><small>SPEED</small><b><span id="speedText">0</span> <small style="display:inline">KM/H</small></b></div>
     </div>
     <div id="toast">WELCOME TO LAGOS ISLAND</div>
@@ -122,7 +122,7 @@
   canvas.addEventListener("webglcontextrestored", () => window.location.reload());
   window.addEventListener("error", event => showStartupError(event.error || event.message));
   window.addEventListener("unhandledrejection", event => showStartupError(event.reason));
-  import("./src/main.js?v=22").catch(error => showStartupError(error));
+  import("./src/main.js?v=23").catch(error => showStartupError(error));
 </script>
 </body>
 </html>
