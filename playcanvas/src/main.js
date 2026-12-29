@@ -307,6 +307,33 @@ addBox(player, "Karo left shoe", MAT.dark, [-0.18, 0.09, 0.12], [0.27, 0.16, 0.4
 addBox(player, "Karo right shoe", MAT.dark, [0.18, 0.09, 0.12], [0.27, 0.16, 0.42]);
 addShape(player, "Karo hair", "sphere", MAT.dark, [0, 2.08, -0.015], [0.34, 0.18, 0.34]);
 
+// Replace the primitive test avatar with a real rigged GLB character.
+// CC0 model: "Casual Character" by Quaternius (Ultimate Modular Men).
+// A local primitive fallback remains visible if the remote model cannot load.
+const karoAsset = new pc.Asset("Karo Casual Character", "container", {
+  url: "https://screenrove.com/assets/files/quaternius-modular-men/casual-character-modular-men-quaternius.glb"
+});
+app.assets.add(karoAsset);
+karoAsset.once("load", () => {
+  try {
+    const characterModel = karoAsset.resource.instantiateRenderEntity();
+    characterModel.name = "Karo — Quaternius rigged character";
+    characterModel.setLocalPosition(0, 0, 0);
+    characterModel.setLocalScale(1.0, 1.0, 1.0);
+    player.addChild(characterModel);
+    for (const fallbackPart of player.children) {
+      if (fallbackPart !== characterModel) fallbackPart.enabled = false;
+    }
+    showToast("KARO CHARACTER MODEL LOADED");
+  } catch (error) {
+    console.warn("Karo GLB could not be instantiated; keeping the fallback avatar.", error);
+  }
+});
+karoAsset.once("error", (error) => {
+  console.warn("Karo GLB could not be downloaded; keeping the fallback avatar.", error);
+});
+app.assets.load(karoAsset);
+
 // Golden arrival marker on Marina Road.
 const marker = new pc.Entity("Marina checkpoint");
 app.root.addChild(marker);
