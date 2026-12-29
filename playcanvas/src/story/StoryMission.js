@@ -1,27 +1,27 @@
 /**
- * First original Naija City story mission.
- * A small data-driven mission state machine for the Marina-to-Lekki–Ikoyi run.
- * Rewards and objectives are original Naija City gameplay data.
+ * Original Naija City opening mission and dialogue sequence.
  */
 export class StoryMission {
-  constructor({ objectiveElement, walletElement, onToast = () => {} }) {
-    this.objectiveElement = objectiveElement;
-    this.walletElement = walletElement;
-    this.onToast = onToast;
+  constructor({ objectiveElement, walletElement, dialoguePanel, speakerElement, lineElement, continueButton, onToast = () => {} }) {
+    Object.assign(this, { objectiveElement, walletElement, dialoguePanel, speakerElement, lineElement, continueButton, onToast });
     this.wallet = 150000;
     this.reward = 25000;
     this.stage = "approach_vehicle";
     this.completed = false;
+    this.dialogueIndex = -1;
+    this.dialogue = [
+      { speaker: "KARO", line: "Marina is quiet this evening. We make the handoff, collect our money and get out. No drama." },
+      { speaker: "ZEE", line: "You always say no drama. Last time, Bami and I spent half the night waiting for you." },
+      { speaker: "BAMI", line: "Both of you, relax. The road is already busy. Let's move before the whole Island locks up." },
+      { speaker: "KARO", line: "Fair enough. Stay close on the phone. I'll call when I reach the bridge." }
+    ];
     this.renderWallet();
     this.renderObjective();
+    this.hideDialogue();
   }
-
   renderWallet() {
-    if (this.walletElement) {
-      this.walletElement.textContent = "₦" + this.wallet.toLocaleString("en-NG");
-    }
+    if (this.walletElement) this.walletElement.textContent = "₦" + this.wallet.toLocaleString("en-NG");
   }
-
   renderObjective() {
     if (!this.objectiveElement) return;
     const objectives = {
@@ -33,7 +33,29 @@ export class StoryMission {
     };
     this.objectiveElement.textContent = objectives[this.stage] || objectives.approach_vehicle;
   }
-
+  isDialogueOpen() { return this.dialogueIndex >= 0; }
+  showDialogueLine() {
+    const line = this.dialogue[this.dialogueIndex];
+    if (!line) return;
+    if (this.speakerElement) this.speakerElement.textContent = line.speaker;
+    if (this.lineElement) this.lineElement.textContent = line.line;
+    if (this.continueButton) this.continueButton.textContent = this.dialogueIndex === this.dialogue.length - 1 ? "START DRIVE" : "CONTINUE";
+    if (this.dialoguePanel) this.dialoguePanel.hidden = false;
+  }
+  hideDialogue() { if (this.dialoguePanel) this.dialoguePanel.hidden = true; }
+  advanceDialogue() {
+    if (!this.isDialogueOpen()) return;
+    this.dialogueIndex += 1;
+    if (this.dialogueIndex >= this.dialogue.length) {
+      this.dialogueIndex = -1;
+      this.hideDialogue();
+      this.stage = "drive_to_bridge";
+      this.renderObjective();
+      this.onToast("MISSION STARTED: MARINA FIRST RUN");
+      return;
+    }
+    this.showDialogueLine();
+  }
   updateOnFoot(playerX, playerZ, vehiclePosition) {
     if (this.stage !== "approach_vehicle" && this.stage !== "enter_vehicle") return;
     const distance = Math.hypot(playerX - vehiclePosition.x, playerZ - vehiclePosition.z);
@@ -46,15 +68,14 @@ export class StoryMission {
       this.renderObjective();
     }
   }
-
   onEnterVehicle() {
     if (this.stage !== "approach_vehicle" && this.stage !== "enter_vehicle") return;
-    this.stage = "drive_to_bridge";
-    this.renderObjective();
-    this.onToast("MISSION STARTED: MARINA FIRST RUN");
+    this.dialogueIndex = 0;
+    this.showDialogueLine();
+    this.onToast("KARO · ZEE · BAMI");
   }
-
   updateVehicle(x, z) {
+    if (this.isDialogueOpen()) return;
     if (this.stage === "drive_to_bridge" && z > 72) {
       this.stage = "cross_bridge";
       this.renderObjective();
