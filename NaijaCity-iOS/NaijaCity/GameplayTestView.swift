@@ -788,17 +788,53 @@ final class GameplayTestController: ObservableObject {
         canEnterVehicle = mode == .onFoot && sqrt(dx * dx + dz * dz) < 5.4
 
         if mode == .inVehicle {
-            GidiCruiserFactory.setBrakeLights(inputBrake, materials: cruiserBrakeLampMaterials)
-            let engineForce: CGFloat =
-                (inputGas ? 9200 : 0) * driveMode.engineMultiplier
-            let steeringAngle: CGFloat =
-                ((inputLeft ? -1 : 0) + (inputRight ? 1 : 0))
-                * 0.38 * driveMode.steerScale
-            let brakingForce: CGFloat = inputBrake ? 520 : 0
+            let signedSpeedKmh = Double(physicsVehicle.speedInKilometersPerHour)
+            let absoluteSpeedKmh = abs(signedSpeedKmh)
+            let steeringDirection: CGFloat =
+                (inputLeft ? -1 : 0) + (inputRight ? 1 : 0)
+            let steeringAngle = GidiCruiserTuning.steeringAngle(
+                direction: steeringDirection,
+                speedKmh: absoluteSpeedKmh,
+                driveScale: driveMode.steerScale
+            )
 
-            // Positive engine force drives forward; negative force is reverse.
-            physicsVehicle.applyEngineForce(engineForce, forWheelAt: 2)
-            physicsVehicle.applyEngineForce(engineForce, forWheelAt: 3)
+            var engineForce: CGFloat = 0
+            var brakingForce: CGFloat = 0
+            var isServiceBraking = false
+
+            if inputGas {
+                // If backing up, the forward throttle naturally brings the SUV
+                // through zero speed before accelerating forward.
+                engineForce = GidiCruiserTuning.forwardForce(
+                    speedKmh: max(0, signedSpeedKmh),
+                    driveMultiplier: driveMode.engineMultiplier
+                )
+            } else if inputBrake {
+                // Brake becomes reverse only once the SUV is nearly stopped.
+                // At road speed it remains a normal service brake.
+                if absoluteSpeedKmh < 2.2 || signedSpeedKmh < -0.5 {
+                    engineForce = -GidiCruiserTuning.reverseForce(
+                        speedKmh: max(0, -signedSpeedKmh)
+                    )
+                } else {
+                    brakingForce = GidiCruiserTuning.brakingForce(
+                        speedKmh: absoluteSpeedKmh
+                    )
+                    isServiceBraking = true
+                }
+            }
+
+            // The original Gidi Cruiser uses a rear-biased all-wheel-drive
+            // layout: 42% front axle and 58% rear axle.
+            let frontAxleForce = engineForce
+                * GidiCruiserTuning.frontAxleDriveShare / 2
+            let rearAxleForce = engineForce
+                * GidiCruiserTuning.rearAxleDriveShare / 2
+            physicsVehicle.applyEngineForce(frontAxleForce, forWheelAt: 0)
+            physicsVehicle.applyEngineForce(frontAxleForce, forWheelAt: 1)
+            physicsVehicle.applyEngineForce(rearAxleForce, forWheelAt: 2)
+            physicsVehicle.applyEngineForce(rearAxleForce, forWheelAt: 3)
+
             physicsVehicle.setSteeringAngle(steeringAngle, forWheelAt: 0)
             physicsVehicle.setSteeringAngle(steeringAngle, forWheelAt: 1)
 
@@ -806,7 +842,11 @@ final class GameplayTestController: ObservableObject {
                 physicsVehicle.applyBrakingForce(brakingForce, forWheelAt: wheelIndex)
             }
 
-            speedKmh = Double(abs(physicsVehicle.speedInKilometersPerHour))
+            GidiCruiserFactory.setBrakeLights(
+                isServiceBraking,
+                materials: cruiserBrakeLampMaterials
+            )
+            speedKmh = absoluteSpeedKmh
 
             updateVehicleCamera(smoothing: 0.12)
         } else {
