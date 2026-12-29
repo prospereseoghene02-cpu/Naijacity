@@ -13,6 +13,7 @@ This folder is the first browser-based PlayCanvas test for Naija City. It is sep
 - Drive up the Marina-to-Lekki–Ikoyi access ramp; vehicle height follows sampled bridge and ramp surfaces.
 - Reach the Third Mainland interchange ramps through their ground-level approach roads.
 - See up to eight lightweight moving cars and yellow danfo buses following the Marina and bridge lane network.
+- Traffic vehicles now ease off when they approach another vehicle in the same lane, using a simple distance-based following gap.
 
 ## Run it
 
@@ -32,7 +33,7 @@ Touch: drag the left virtual joystick to walk. Use the on-screen DRIVE, BRAKE, L
 
 ## Scope and known limitations
 
-This is a GAMEPLAY GREYBOX, not the finished Naija City art build. The bridge layouts and access roads are first-pass gameplay-scale approximations, not survey-accurate reconstructions. Elevated road height-following is a simple position sampler, not a complete suspension or tyre-contact simulation. Moving traffic is lane-following visual traffic only; it does not yet include collision avoidance, traffic lights, overtaking, or full two-way lane simulation. The buildings, avatar and vehicles are procedural blockout geometry. This first pass does not yet include final character/vehicle assets, proper wheel suspension physics, traffic AI, collision response, mission scripting, interiors, audio, save data, multiplayer or production optimization.
+This is a GAMEPLAY GREYBOX, not the finished Naija City art build. The bridge layouts and access roads are first-pass gameplay-scale approximations, not survey-accurate reconstructions. Elevated road height-following is a simple position sampler, not a complete suspension or tyre-contact simulation. Moving traffic is lane-following visual traffic with basic same-lane following gaps; it does not yet include collision detection/response, traffic lights, overtaking, or full two-way lane simulation. The buildings, avatar and vehicles are procedural blockout geometry. This first pass does not yet include final character/vehicle assets, proper wheel suspension physics, traffic AI, collision response, mission scripting, interiors, audio, save data, multiplayer or production optimization.
 
 Next development passes should replace the blockout assets with original, detailed Nigerian environment and vehicle art, add a proper physics-based vehicle controller, and profile performance on iPad and lower-end phones.
 
