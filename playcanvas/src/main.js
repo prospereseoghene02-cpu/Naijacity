@@ -1,6 +1,6 @@
 import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
-import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js";
-import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=2";
+import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js?v=2";
+import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=3";
 
 const canvas = document.getElementById("application-canvas");
 const app = new pc.Application(canvas);
