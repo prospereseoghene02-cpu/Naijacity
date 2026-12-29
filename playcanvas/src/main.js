@@ -658,7 +658,7 @@ function updateDrive(dt) {
     const sampledHeight = lagosBridges.getSurfaceHeightAt(cornerX, cornerZ);
     const cornerHeight = sampledHeight === null ? (roadHeight === null ? 0 : roadHeight) : sampledHeight;
     const travelOffset = stepWheelSuspension(item.suspension, cornerHeight,
-      roadHeight === null ? 0 : roadHeight, dt, GIDI_CRUISER_PROFILE);
+      roadHeight === null ? 0 : roadHeight, dt, GIDI_CRUISER_PROFILE, item.frontAxle);
     item.wheel.setLocalPosition(item.baseX, item.baseY + travelOffset, item.baseZ);
     item.wheel.setLocalEulerAngles(spinDegrees, steeringDegrees, 90);
   }
