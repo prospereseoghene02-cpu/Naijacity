@@ -1,6 +1,6 @@
 import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
 import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js?v=2";
-import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=4";
+import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=5";
 import { stepVehicleDynamics, GIDI_CRUISER_PROFILE } from "./vehicles/VehicleDynamics.js?v=1";
 
 const canvas = document.getElementById("application-canvas");
@@ -272,6 +272,19 @@ addBox(car, "Purple lower sill", MAT.purple, [0, 0.61, 0], [1.95, 0.08, 2.8]);
 addBox(car, "Purple cabin accent", MAT.purpleGlow, [0, 1.62, -0.42], [1.15, 0.035, 1.35]);
 addBox(car, "Front lower air intake", MAT.dark, [0, 0.82, 2.245], [0.92, 0.12, 0.045]);
 addBox(car, "Rear number plate", MAT.white, [0, 1.0, -2.205], [0.62, 0.18, 0.035]);
+// Original SUV finishing details: door breaks, handles, wheel-arch lips and lower protection.
+for (const side of [-1, 1]) {
+  addBox(car, "Gidi Cruiser front door seam", MAT.dark, [side * 0.925, 1.42, 0.38], [0.025, 0.56, 0.012]);
+  addBox(car, "Gidi Cruiser rear door seam", MAT.dark, [side * 0.925, 1.42, -0.72], [0.025, 0.56, 0.012]);
+  addBox(car, "Gidi Cruiser front door handle", MAT.silver, [side * 0.95, 1.55, -0.02], [0.045, 0.055, 0.24]);
+  addBox(car, "Gidi Cruiser rear door handle", MAT.silver, [side * 0.95, 1.55, -0.98], [0.045, 0.055, 0.24]);
+  addBox(car, "Gidi Cruiser wheel arch upper trim", MAT.dark, [side * 1.105, 0.88, 1.42], [0.055, 0.12, 1.12]);
+  addBox(car, "Gidi Cruiser rear wheel arch upper trim", MAT.dark, [side * 1.105, 0.88, -1.42], [0.055, 0.12, 1.12]);
+}
+addBox(car, "Gidi Cruiser front lower skid plate", MAT.silver, [0, 0.53, 2.12], [1.35, 0.12, 0.12]);
+addBox(car, "Gidi Cruiser rear lower skid plate", MAT.silver, [0, 0.53, -2.12], [1.35, 0.12, 0.12]);
+addBox(car, "Gidi Cruiser rear window wiper", MAT.dark, [0, 2.48, -1.46], [0.72, 0.035, 0.045]);
+addBox(car, "Gidi Cruiser roof antenna", MAT.dark, [0.58, 2.62, -1.08], [0.035, 0.22, 0.035], [12, 0, 0]);
 const wheels = [];
 for (const x of [-1.12, 1.12]) {
   for (const z of [-1.42, 1.42]) {
@@ -294,6 +307,14 @@ for (const x of [-1.05, 1.05]) for (const z of [-1.45, 1.42]) {
   addCylinder(danfo, "Danfo tyre", MAT.black, [x, 0.48, z], [0.48, 0.36, 0.48], [0, 0, 90]);
 }
 
+// Original danfo identity details: destination board, sliding-door seam and passenger step.
+addBox(danfo, "Danfo destination board", MAT.dark, [0, 2.05, 2.24], [1.05, 0.24, 0.07]);
+addBox(danfo, "Danfo destination lettering panel", MAT.white, [0, 2.06, 2.285], [0.78, 0.11, 0.025]);
+for (const side of [-1, 1]) {
+  addBox(danfo, "Danfo sliding door seam", MAT.dark, [side * 1.035, 1.25, -0.55], [0.025, 0.95, 1.22]);
+  addBox(danfo, "Danfo passenger step", MAT.silver, [side * 1.12, 0.48, -0.45], [0.18, 0.09, 1.18]);
+  addBox(danfo, "Danfo side mirror", MAT.dark, [side * 1.16, 1.82, 1.72], [0.16, 0.13, 0.22]);
+}
 // Player avatar for the first movement and vehicle-entry test.
 const player = new pc.Entity("Player — Karo test avatar");
 app.root.addChild(player);
