@@ -814,24 +814,31 @@ final class GameplayTestController: ObservableObject {
             var isServiceBraking = false
 
             if inputGas {
-                // If backing up, the forward throttle naturally brings the SUV
-                // through zero speed before accelerating forward.
-                engineForce = GidiCruiserTuning.forwardForce(
-                    speedKmh: max(0, signedSpeedKmh),
-                    driveMultiplier: driveMode.engineMultiplier
-                )
-            } else if inputBrake {
-                // Brake becomes reverse only once the SUV is nearly stopped.
-                // At road speed it remains a normal service brake.
-                if absoluteSpeedKmh < 2.2 || signedSpeedKmh < -0.5 {
-                    engineForce = -GidiCruiserTuning.reverseForce(
-                        speedKmh: max(0, -signedSpeedKmh)
-                    )
-                } else {
+                // Gas acts as the brake while reversing, then accelerates forward
+                // once the vehicle has nearly stopped.
+                if signedSpeedKmh < -1.5 {
                     brakingForce = GidiCruiserTuning.brakingForce(
                         speedKmh: absoluteSpeedKmh
                     )
                     isServiceBraking = true
+                } else {
+                    engineForce = GidiCruiserTuning.forwardForce(
+                        speedKmh: max(0, signedSpeedKmh),
+                        driveMultiplier: driveMode.engineMultiplier
+                    )
+                }
+            } else if inputBrake {
+                // At forward road speed this is a service brake. Near a stop it
+                // becomes reverse, with the reverse speed limit applied by tuning.
+                if signedSpeedKmh > 2.2 {
+                    brakingForce = GidiCruiserTuning.brakingForce(
+                        speedKmh: absoluteSpeedKmh
+                    )
+                    isServiceBraking = true
+                } else {
+                    engineForce = -GidiCruiserTuning.reverseForce(
+                        speedKmh: max(0, -signedSpeedKmh)
+                    )
                 }
             }
 
