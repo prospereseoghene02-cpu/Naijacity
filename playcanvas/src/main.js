@@ -1,5 +1,6 @@
 import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
 import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js";
+import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js";
 
 const canvas = document.getElementById("application-canvas");
 const app = new pc.Application(canvas);
@@ -251,7 +252,8 @@ addShape(marker, "Checkpoint crown", "torus", MAT.gold, [0, 4.3, 0], [1.0, 1.0, 
 // First-pass landmark geometry for the two requested Lagos bridge references.
 // This is currently a visual greybox; elevated driving physics and access roads are separate work.
 const lagosBridges = new LagosBridgeNetwork(app);
-lagosBridges.build();
+const bridgeBuild = lagosBridges.build();
+const traffic = new TrafficVehicleSystem(app, bridgeBuild.lanes, { maxVehicles: 8 });
 
 const camera = new pc.Entity("Third person camera");
 camera.addComponent("camera", {
@@ -471,6 +473,7 @@ function updateCamera() {
 let speedTimer = 0;
 app.on("update", (dt) => {
   const safeDt = Math.min(dt, 0.05);
+  traffic.update(safeDt);
   if (driving) updateDrive(safeDt);
   else {
     updateWalk(safeDt);
