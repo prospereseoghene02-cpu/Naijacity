@@ -346,6 +346,8 @@ final class GameplayTestController: ObservableObject {
     private var playerNode = SCNNode()
     private var chassisNode = SCNNode()
     private var physicsVehicle: SCNPhysicsVehicle!
+    private var cruiserHeadlampMaterials: [SCNMaterial] = []
+    private var cruiserBrakeLampMaterials: [SCNMaterial] = []
     private var timer: Timer?
     private var playerYaw: Float = 0
     private var contentPackManager: ContentPackManager?
@@ -463,6 +465,7 @@ final class GameplayTestController: ObservableObject {
 
         scene.fogStartDistance = 90
         scene.fogEndDistance = 360
+        GidiCruiserFactory.setHeadlights(time == .night, materials: cruiserHeadlampMaterials)
     }
 
     private func buildCMSWaterfront() {
@@ -686,102 +689,24 @@ final class GameplayTestController: ObservableObject {
     }
 
     private func buildGidiCruiser() {
-        let chassisGeometry = SCNBox(width: 2.15, height: 1.08, length: 4.65, chamferRadius: 0.18)
-        chassisGeometry.firstMaterial = material(
-            UIColor(red: 0.035, green: 0.04, blue: 0.05, alpha: 1),
-            roughness: 0.58,
-            metalness: 0.12
+        let assembly = GidiCruiserFactory.make(
+            scene: scene,
+            categoryMask: TrafficManager.playerVehicleCategory,
+            contactTestMask: TrafficManager.trafficCategory
         )
+        chassisNode = assembly.chassisNode
+        physicsVehicle = assembly.physicsVehicle
+        cruiserHeadlampMaterials = assembly.headlampMaterials
+        cruiserBrakeLampMaterials = assembly.brakeLampMaterials
 
-        chassisNode = SCNNode(geometry: chassisGeometry)
-        chassisNode.name = "Gidi Cruiser chassis"
-        chassisNode.position = SCNVector3(0, 1.2, 0)
-
-        let body = SCNPhysicsBody(type: .dynamic, shape: SCNPhysicsShape(geometry: chassisGeometry, options: nil))
-        body.mass = 2600
-        body.categoryBitMask = TrafficManager.playerVehicleCategory
-        body.collisionBitMask = ~0
-        body.contactTestBitMask = TrafficManager.trafficCategory
-        body.friction = 0.72
-        body.restitution = 0.04
-        body.damping = 0.10
-        body.angularDamping = 0.28
-        chassisNode.physicsBody = body
-        scene.rootNode.addChildNode(chassisNode)
-
-        // Original SUV cabin, glazing and exterior accents.
-        box(
-            "Gidi Cruiser cabin",
-            size: SCNVector3(1.82, 0.88, 2.22),
-            position: SCNVector3(0, 0.86, -0.26),
-            color: UIColor(red: 0.045, green: 0.055, blue: 0.07, alpha: 1),
-            parent: chassisNode
+        GidiCruiserFactory.setHeadlights(
+            timeOfDay == .night,
+            materials: cruiserHeadlampMaterials
         )
-
-        box(
-            "Gidi Cruiser windscreen",
-            size: SCNVector3(1.58, 0.58, 0.055),
-            position: SCNVector3(0, 0.94, -1.39),
-            color: UIColor(red: 0.10, green: 0.22, blue: 0.28, alpha: 1),
-            parent: chassisNode,
-            roughness: 0.18
+        GidiCruiserFactory.setBrakeLights(
+            false,
+            materials: cruiserBrakeLampMaterials
         )
-
-        box(
-            "Gidi Cruiser rear glass",
-            size: SCNVector3(1.58, 0.58, 0.055),
-            position: SCNVector3(0, 0.94, 0.92),
-            color: UIColor(red: 0.10, green: 0.22, blue: 0.28, alpha: 1),
-            parent: chassisNode,
-            roughness: 0.18
-        )
-
-        box(
-            "Gidi Cruiser grille",
-            size: SCNVector3(1.0, 0.27, 0.08),
-            position: SCNVector3(0, 0.04, -2.34),
-            color: UIColor(white: 0.18, alpha: 1),
-            parent: chassisNode,
-            roughness: 0.35
-        )
-
-        for x: Float in [-0.78, 0.78] {
-            box(
-                "Gidi Cruiser LED headlamp",
-                size: SCNVector3(0.42, 0.16, 0.06),
-                position: SCNVector3(x, 0.27, -2.35),
-                color: UIColor(red: 1, green: 0.88, blue: 0.62, alpha: 1),
-                parent: chassisNode,
-                roughness: 0.22
-            )
-        }
-
-        let wheelOffsets: [SCNVector3] = [
-            SCNVector3(-1.12, -0.34, -1.48),
-            SCNVector3( 1.12, -0.34, -1.48),
-            SCNVector3(-1.12, -0.34,  1.48),
-            SCNVector3( 1.12, -0.34,  1.48)
-        ]
-
-        let wheels: [SCNPhysicsVehicleWheel] = wheelOffsets.map { offset in
-            let wheelGeometry = SCNCylinder(radius: 0.46, height: 0.34)
-            wheelGeometry.firstMaterial = material(UIColor(white: 0.055, alpha: 1), roughness: 0.94)
-            let wheelNode = SCNNode(geometry: wheelGeometry)
-            wheelNode.name = "Gidi Cruiser wheel"
-            wheelNode.eulerAngles.z = .pi / 2
-            scene.rootNode.addChildNode(wheelNode)
-
-            let wheel = SCNPhysicsVehicleWheel(node: wheelNode)
-            wheel.connectionPosition = offset
-            wheel.suspensionRestLength = 0.58
-            wheel.suspensionStiffness = 34
-            wheel.suspensionDamping = 4.2
-            wheel.frictionSlip = 2.25
-            return wheel
-        }
-
-        physicsVehicle = SCNPhysicsVehicle(chassisBody: body, wheels: wheels)
-        scene.physicsWorld.addBehavior(physicsVehicle)
     }
 
     func toggleVehicle() {
@@ -863,6 +788,7 @@ final class GameplayTestController: ObservableObject {
         canEnterVehicle = mode == .onFoot && sqrt(dx * dx + dz * dz) < 5.4
 
         if mode == .inVehicle {
+            GidiCruiserFactory.setBrakeLights(inputBrake, materials: cruiserBrakeLampMaterials)
             let engineForce: CGFloat =
                 (inputGas ? 9200 : 0) * driveMode.engineMultiplier
             let steeringAngle: CGFloat =
@@ -884,6 +810,7 @@ final class GameplayTestController: ObservableObject {
 
             updateVehicleCamera(smoothing: 0.12)
         } else {
+            GidiCruiserFactory.setBrakeLights(false, materials: cruiserBrakeLampMaterials)
             speedKmh = 0
 
             if inputLeft { playerYaw += 0.045 }
