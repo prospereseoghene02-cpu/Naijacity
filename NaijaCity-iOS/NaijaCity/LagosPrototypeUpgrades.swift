@@ -286,7 +286,7 @@ enum LagosBridgeBuilder {
                 angle
             )
         } else if dotValue < 0 {
-            node.rotation = SCNVector4(1, 0, 0, .pi)
+            node.rotation = SCNVector4(1, 0, 0, Float.pi)
         }
 
         return node
