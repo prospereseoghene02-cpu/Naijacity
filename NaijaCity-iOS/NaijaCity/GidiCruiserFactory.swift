@@ -326,7 +326,6 @@ enum GidiCruiserFactory {
             )
         }
 
-        var headlampMaterials: [SCNMaterial] = []
         for x: Float in [-0.73, 0.73] {
             _ = addBox(
                 "Gidi Cruiser headlamp housing",
@@ -344,7 +343,6 @@ enum GidiCruiserFactory {
                 metalness: 0.18
             )
             lensMaterial.emission.contents = UIColor.black
-            headlampMaterials.append(lensMaterial)
             _ = addBox(
                 "Gidi Cruiser headlamp lens",
                 size: SCNVector3(0.40, 0.13, 0.035),
@@ -395,14 +393,12 @@ enum GidiCruiserFactory {
             chamfer: 0.075
         )
 
-        var brakeMaterials: [SCNMaterial] = []
         for x: Float in [-0.75, 0.75] {
             let lampMaterial = makeMaterial(
                 UIColor(red: 0.42, green: 0.018, blue: 0.024, alpha: 1),
                 roughness: 0.22
             )
             lampMaterial.emission.contents = UIColor(red: 0.12, green: 0.012, blue: 0.018, alpha: 1)
-            brakeMaterials.append(lampMaterial)
             _ = addBox(
                 "Gidi Cruiser brake lamp lens",
                 size: SCNVector3(0.38, 0.19, 0.055),
@@ -433,10 +429,6 @@ enum GidiCruiserFactory {
             chassis.addChildNode(exhaustNode)
         }
 
-        // Keep material arrays on named lenses; returned references are used by
-        // the gameplay controller to switch headlamps and brake lamps.
-        _ = headlampMaterials
-        _ = brakeMaterials
     }
 
     private static func buildSideDetails(on chassis: SCNNode) {
@@ -730,14 +722,15 @@ enum GidiCruiserFactory {
         parent: SCNNode,
         chamfer: CGFloat = 0.045
     ) -> SCNNode {
-        let geometry = SCNBox(
-            width: CGFloat(size.x),
-            height: CGFloat(size.y),
-            length: CGFloat(size.z),
-            chamferRadius: chamfer
+        let boxMaterial = makeMaterial(color, roughness: roughness, metalness: metalness)
+        return addBox(
+            name,
+            size: size,
+            position: position,
+            material: boxMaterial,
+            parent: parent,
+            chamfer: chamfer
         )
-        geometry.firstMaterial = makeMaterial(color, roughness: roughness, metalness: metalness)
-        return addBox(name, size: size, position: position, material: geometry.firstMaterial!, parent: parent, chamfer: chamfer)
     }
 
     @discardableResult
