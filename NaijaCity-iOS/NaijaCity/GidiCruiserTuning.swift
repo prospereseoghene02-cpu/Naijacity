@@ -10,6 +10,8 @@ enum GidiCruiserTuning {
     static let forwardPeakForce: CGFloat = 12_800
     static let reversePeakForce: CGFloat = 5_200
     static let serviceBrakeForce: CGFloat = 1_050
+    static let frontAxleDriveShare: CGFloat = 0.42
+    static let rearAxleDriveShare: CGFloat = 0.58
 
     static let maximumForwardSpeedKmh: Double = 205
     static let maximumReverseSpeedKmh: Double = 32
