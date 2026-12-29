@@ -83,3 +83,14 @@ The current prototype still needs real-device profiling before any tier can be c
 - Browser entry cache version: `main.js?v=20`.
 
 This source change is committed, but it has not yet been browser-tested or validated on a physical iPad/iPhone.
+
+
+## Wheel steering and suspension travel pass (v21)
+
+- Added `src/vehicles/VehicleSuspension.js`, a lightweight per-wheel road-height travel solver.
+- The Gidi Cruiser now samples the bridge/ramp surface at each wheel corner and smoothly adjusts each wheel's local vertical position within its configured suspension travel.
+- Front wheels now visibly steer independently of the chassis heading; all four wheels rotate according to road speed and tyre radius.
+- This is a visual wheel-travel approximation. It is not yet a full spring-force, damper-force, tyre-contact, collision or rigidbody simulation.
+- Browser entry cache version: `main.js?v=21`.
+
+The source is committed but still requires browser testing and a fresh physical-device recording before it can be considered validated.
