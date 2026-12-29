@@ -4,7 +4,8 @@ This folder is the first browser-based PlayCanvas test for Naija City. It is sep
 
 ## What this test is for
 
-- Check that the PlayCanvas Engine loads in a modern mobile browser.
+- Check that the PlayCanvas Engine loads in Safari and other modern mobile browsers.
+- Show a readable startup error with browser, screen and WebGL details if loading fails; show a warning if Safari loses the graphics context.
 - Test third-person follow camera and basic on-foot movement.
 - Test entering and exiting the original Gidi Cruiser blockout.
 - Test simple acceleration, braking, steering and touch controls.
