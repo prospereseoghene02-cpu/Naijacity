@@ -124,3 +124,12 @@ This source change is committed but not yet browser-tested or validated on a phy
 - Vehicle movement is held while the opening conversation is on screen; the Marina driving objective begins after the final line.
 - This is opening mission setup, not a complete story chapter. Voice acting, cinematic camera cuts, branching dialogue, mission persistence and real-device validation remain future work.
 - Browser entry cache version: `main.js?v=24`.
+
+
+## Story companion character pass (v25)
+
+- Added visible procedural Zee and Bami companion blockouts to the Marina office forecourt beside Karo's starting location.
+- The companions have distinct original clothing colours and separate scene entities, making the opening group visible in the world rather than only in dialogue text.
+- They are still low-detail placeholder geometry: no facial animation, locomotion, pathfinding, voice audio, interaction prompts or companion-follow behaviour yet.
+- Browser entry cache version: `main.js?v=25`.
+- Not yet verified in a browser or on a physical device.
