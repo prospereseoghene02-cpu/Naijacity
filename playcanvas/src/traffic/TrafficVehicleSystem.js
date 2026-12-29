@@ -112,9 +112,43 @@ export class TrafficVehicleSystem {
 
   update(dt) {
     const step = Math.min(Math.max(dt, 0), 0.05);
+
+    // Calculate following gaps before moving anything so vehicle order is stable
+    // for this frame. This is a lightweight headway model, not collision physics.
+    const byLane = new Map();
     for (const vehicle of this.vehicles) {
-      const speed = vehicle.lane.getSpeedLimitMetersPerSecond() * vehicle.speedFactor;
+      if (!byLane.has(vehicle.lane)) byLane.set(vehicle.lane, []);
+      byLane.get(vehicle.lane).push(vehicle);
+    }
+
+    for (const vehicle of this.vehicles) {
+      const laneTraffic = byLane.get(vehicle.lane) || [];
+      let nearestAhead = null;
+      let nearestGap = Infinity;
+      for (const other of laneTraffic) {
+        if (other === vehicle) continue;
+        const gap = other.distance - vehicle.distance;
+        if (gap > 0.01 && gap < nearestGap) {
+          nearestGap = gap;
+          nearestAhead = other;
+        }
+      }
+
+      const cruiseFactor = vehicle.speedFactor;
+      const safeGap = nearestAhead
+        ? (vehicle.length + nearestAhead.length) * 0.5 + 5.5
+        : 0;
+      let targetFactor = cruiseFactor;
+      if (nearestAhead && nearestGap < safeGap * 2.4) {
+        const room = Math.max(0, (nearestGap - safeGap) / Math.max(0.1, safeGap * 1.4));
+        targetFactor = cruiseFactor * Math.min(1, room);
+      }
+      vehicle.currentSpeedFactor = vehicle.currentSpeedFactor ?? cruiseFactor;
+      vehicle.currentSpeedFactor += (targetFactor - vehicle.currentSpeedFactor) * Math.min(1, step * 2.8);
+
+      const speed = vehicle.lane.getSpeedLimitMetersPerSecond() * vehicle.currentSpeedFactor;
       vehicle.distance += speed * step;
+
       let transitions = 0;
       while (vehicle.distance >= vehicle.lane.length && transitions < 3) {
         const overflow = vehicle.distance - vehicle.lane.length;
@@ -128,6 +162,7 @@ export class TrafficVehicleSystem {
         }
         vehicle.lane = next;
         vehicle.distance = overflow;
+        vehicle.currentSpeedFactor = cruiseFactor;
         transitions++;
       }
       this.placeVehicle(vehicle);
