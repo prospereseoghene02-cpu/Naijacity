@@ -86,7 +86,22 @@
     <div class="hint" id="hintText">WASD / ARROWS TO WALK · E TO ENTER · DRAG JOYSTICK ON TOUCH</div>
   </div>
   <script type="module">
-  function showStartupError(error) {
+  function diagnostics() {
+    const probe = document.createElement("canvas");
+    let webgl = "unavailable";
+    try {
+      const gl = probe.getContext("webgl2") || probe.getContext("webgl") || probe.getContext("experimental-webgl");
+      if (gl) {
+        const debug = gl.getExtension("WEBGL_debug_renderer_info");
+        webgl = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : "available (renderer details hidden by browser)";
+      }
+    } catch (error) {
+      webgl = "error: " + (error && error.message ? error.message : String(error));
+    }
+    return ["Browser: " + navigator.userAgent, "Screen: " + window.innerWidth + " × " + window.innerHeight, "WebGL: " + webgl].join("\\n");
+  }
+
+  function showStartupError(error, heading = "NAIJA CITY COULD NOT START") {
     let panel = document.getElementById("startupError");
     if (!panel) {
       panel = document.createElement("pre");
@@ -96,11 +111,18 @@
     }
     const message = error && error.message ? error.message : String(error || "Unknown browser error");
     const detail = (error && error.name ? error.name + ": " : "") + message + (error && error.stack ? "\\n\\n" + error.stack : "");
-    panel.textContent = "NAIJA CITY COULD NOT START\n\n" + detail + "\n\nPlease take a screenshot of this message and send it to ChatGPT. It will help identify the exact problem.";
+    panel.textContent = heading + "\\n\\n" + detail + "\\n\\n" + diagnostics() + "\\n\\nTake a screenshot of this message and send it to ChatGPT so the problem can be identified.";
   }
+
+  const canvas = document.getElementById("application-canvas");
+  canvas.addEventListener("webglcontextlost", event => {
+    event.preventDefault();
+    showStartupError("Safari lost the graphics context. Reload this page to restart the playtest.", "NAIJA CITY GRAPHICS PAUSED");
+  });
+  canvas.addEventListener("webglcontextrestored", () => window.location.reload());
   window.addEventListener("error", event => showStartupError(event.error || event.message));
   window.addEventListener("unhandledrejection", event => showStartupError(event.reason));
-  import("./src/main.js?v=9").catch(showStartupError);
+  import("./src/main.js?v=10").catch(error => showStartupError(error));
 </script>
 </body>
 </html>
