@@ -330,7 +330,8 @@ function toggleVehicle() {
     const p = car.getPosition();
     playerX = p.x + 3.0;
     playerZ = p.z - 0.5;
-    player.setPosition(playerX, 0, playerZ);
+    const exitSurface = lagosBridges.getSurfaceHeightAt(playerX, playerZ);
+    player.setPosition(playerX, exitSurface === null ? 0 : exitSurface, playerZ);
     player.enabled = true;
     carSpeed = 0;
     setDriveControlsVisible(false);
@@ -409,10 +410,11 @@ function updateWalk(dt) {
     const speed = 6.2;
     playerX += x * speed * dt;
     playerZ += z * speed * dt;
-    playerX = Math.max(-8.2, Math.min(8.2, playerX));
-    playerZ = Math.max(-50, Math.min(90, playerZ));
+    playerX = Math.max(-90, Math.min(90, playerX));
+    playerZ = Math.max(-50, Math.min(180, playerZ));
     playerYaw = Math.atan2(x, z);
-    player.setPosition(playerX, 0, playerZ);
+    const walkSurface = lagosBridges.getSurfaceHeightAt(playerX, playerZ);
+    player.setPosition(playerX, walkSurface === null ? 0 : walkSurface, playerZ);
     player.setEulerAngles(0, playerYaw * 180 / Math.PI, 0);
   }
   const dist = Math.hypot(playerX - car.getPosition().x, playerZ - car.getPosition().z);
@@ -434,7 +436,10 @@ function updateDrive(dt) {
   const p = car.getPosition();
   const nextX = p.x + Math.sin(carYaw) * carSpeed * dt;
   const nextZ = p.z + Math.cos(carYaw) * carSpeed * dt;
-  car.setPosition(Math.max(-8.2, Math.min(8.2, nextX)), 0, Math.max(-50, Math.min(92, nextZ)));
+  const boundedX = Math.max(-90, Math.min(90, nextX));
+  const boundedZ = Math.max(-50, Math.min(180, nextZ));
+  const roadHeight = lagosBridges.getSurfaceHeightAt(boundedX, boundedZ);
+  car.setPosition(boundedX, roadHeight === null ? 0 : roadHeight, boundedZ);
   car.setEulerAngles(0, carYaw * 180 / Math.PI, 0);
   for (const wheel of wheels) wheel.rotate(carSpeed * dt * 110, 0, 0);
   speedText.textContent = String(Math.round(Math.abs(carSpeed) * 3.6));
@@ -452,7 +457,7 @@ function updateCamera() {
   const height = driving ? 5.0 : 4.6;
   const tx = target.x - Math.sin(yaw) * distance;
   const tz = target.z - Math.cos(yaw) * distance;
-  camera.setPosition(tx, height, tz);
+  camera.setPosition(tx, target.y + height, tz);
   camera.lookAt(target.x, target.y + (driving ? 1.45 : 1.1), target.z + (driving ? 1.1 : 0.2));
 }
 
