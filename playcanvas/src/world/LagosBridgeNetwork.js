@@ -336,6 +336,20 @@ export class LagosBridgeNetwork {
       speedLimitKph: 80,
       laneWidth: 3.6
     }));
+    const returnMainPoints = [
+      new pc.Vec3(88, 7.5, 135.8),
+      new pc.Vec3(48, 8.2, 131.8),
+      new pc.Vec3(8, 9.0, 127.8),
+      new pc.Vec3(-32, 9.4, 124.8),
+      new pc.Vec3(-70, 8.8, 122.8),
+      new pc.Vec3(-105, 8, 121.8)
+    ];
+    const returnMainLane = this.lanes.add(new TrafficLane({
+      id: "third-mainland-return-mainline",
+      points: returnMainPoints,
+      speedLimitKph: 80,
+      laneWidth: 3.6
+    }));
     const northLane = this.lanes.add(new TrafficLane({
       id: "third-mainland-north-ramp",
       points: rampNorth,
@@ -365,7 +379,7 @@ export class LagosBridgeNetwork {
     mainLane.connect(southLane);
     northAccessLane.connect(northLane);
     southAccessLane.connect(southLane);
-    return { mainLane, northLane, southLane, northAccessLane, southAccessLane };
+    return { mainLane, returnMainLane, northLane, southLane, northAccessLane, southAccessLane };
   }
 
   build() {
