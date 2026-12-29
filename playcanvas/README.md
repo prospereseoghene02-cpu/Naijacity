@@ -94,3 +94,14 @@ This source change is committed, but it has not yet been browser-tested or valid
 - Browser entry cache version: `main.js?v=21`.
 
 The source is committed but still requires browser testing and a fresh physical-device recording before it can be considered validated.
+
+## Spring/damper wheel response pass (v22)
+
+- Replaced the simple eased wheel-height offset with a per-wheel spring/damper integration.
+- Each wheel now uses the vehicle profile's front or rear spring rate, damping value, sprung-mass estimate and suspension-travel limit.
+- The solver uses small substeps to reduce instability during mobile frame-time spikes.
+- The chassis remains kinematic and follows the sampled road/bridge height. This is not yet a full rigidbody chassis, tyre-contact, anti-roll, collision or four-wheel force simulation.
+- Browser entry cache version: `main.js?v=22`.
+
+This source change is committed but not yet browser-tested or validated on a physical iPad/iPhone. The next step is a real-device recording over the Marina road and bridge to check wheel movement, body stability and frame rate.
+
