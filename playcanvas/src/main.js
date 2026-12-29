@@ -1,7 +1,7 @@
 import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
 import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js?v=3";
 import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=5";
-import { stepVehicleDynamics, GIDI_CRUISER_PROFILE } from "./vehicles/VehicleDynamics.js?v=2";
+import { stepVehicleDynamics, GIDI_CRUISER_PROFILE } from "./vehicles/VehicleDynamics.js?v=3";
 import { getMobileQualityProfile } from "./config/MobileQuality.js?v=1";
 
 const canvas = document.getElementById("application-canvas");
@@ -297,11 +297,16 @@ addBox(car, "Gidi Cruiser rear lower skid plate", MAT.silver, [0, 0.53, -2.12], 
 addBox(car, "Gidi Cruiser rear window wiper", MAT.dark, [0, 2.48, -1.46], [0.72, 0.035, 0.045]);
 addBox(car, "Gidi Cruiser roof antenna", MAT.dark, [0.58, 2.62, -1.08], [0.035, 0.22, 0.035], [12, 0, 0]);
 const wheels = [];
+const wheelRig = [];
+let wheelSpinRadians = 0;
+let visualSteer = 0;
 for (const x of [-1.12, 1.12]) {
   for (const z of [-1.42, 1.42]) {
-    const wheel = addCylinder(car, "SUV wheel", MAT.black, [x, 0.57, z], [0.58, 0.46, 0.58], [0, 0, 90]);
-    addCylinder(wheel, "Alloy hub", MAT.silver, [0, 0, 0], [0.52, 1.03, 0.52]);
+    const frontAxle = z > 0;
+    const wheel = addCylinder(car, "SUV wheel", MAT.black, [x, 0.39, z], [0.58, 0.46, 0.58], [0, 0, 90]);
+    const hub = addCylinder(wheel, "Alloy hub", MAT.silver, [0, 0, 0], [0.52, 1.03, 0.52]);
     wheels.push(wheel);
+    wheelRig.push({ wheel, hub, frontAxle, baseX: x, baseY: 0.39, baseZ: z });
   }
 }
 
@@ -640,7 +645,15 @@ function updateDrive(dt) {
   const roadHeight = lagosBridges.getSurfaceHeightAt(boundedX, boundedZ);
   car.setPosition(boundedX, roadHeight === null ? 0 : roadHeight, boundedZ);
   car.setEulerAngles(0, carYaw * 180 / Math.PI, 0);
-  for (const wheel of wheels) wheel.rotate(carSpeed * dt * 110, 0, 0);
+
+  // Front axle steering is visually independent from the chassis heading.
+  visualSteer += (steer * 0.42 - visualSteer) * Math.min(1, dt * 8);
+  wheelSpinRadians += (carSpeed / 0.29) * dt;
+  const spinDegrees = wheelSpinRadians * 180 / Math.PI;
+  for (const item of wheelRig) {
+    const steeringDegrees = item.frontAxle ? visualSteer * 180 / Math.PI : 0;
+    item.wheel.setLocalEulerAngles(spinDegrees, steeringDegrees, 90);
+  }
   speedText.textContent = String(Math.round(Math.abs(carSpeed) * 3.6));
   if (!reachedMarina && car.getPosition().z > 72) {
     reachedMarina = true;
