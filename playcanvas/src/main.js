@@ -9,11 +9,11 @@ app.setCanvasResolution(pc.RESOLUTION_AUTO);
 window.addEventListener("resize", () => app.resizeCanvas());
 app.start();
 
-app.scene.ambientLight = new pc.Color(0.42, 0.46, 0.54);
+app.scene.ambientLight = new pc.Color(0.72, 0.74, 0.78);
 app.scene.fog.type = pc.FOG_LINEAR;
-app.scene.fog.color = new pc.Color(0.55, 0.63, 0.72);
-app.scene.fog.start = 105;
-app.scene.fog.end = 520;
+app.scene.fog.color = new pc.Color(0.68, 0.75, 0.82);
+app.scene.fog.start = 145;
+app.scene.fog.end = 620;
 
 const mats = {};
 function material(name, r, g, b, roughness = 0.85, metalness = 0) {
@@ -37,6 +37,7 @@ const MAT = {
   glassLit: material("Warm tower windows", 0.76, 0.59, 0.34, 0.3),
   white: material("Warm white", 0.81, 0.82, 0.79),
   dark: material("Deep charcoal", 0.035, 0.045, 0.06, 0.28, 0.12),
+  vehiclePaint: material("Gidi deep emerald metallic paint", 0.035, 0.16, 0.12, 0.24, 0.58),
   black: material("Tyre rubber", 0.018, 0.022, 0.026),
   silver: material("Brushed alloy", 0.48, 0.53, 0.58, 0.22, 0.72),
   purple: material("Gidi purple accent", 0.32, 0.11, 0.55, 0.3, 0.25),
@@ -92,9 +93,8 @@ const sun = new pc.Entity("Late afternoon sun");
 sun.addComponent("light", {
   type: "directional",
   color: new pc.Color(1, 0.84, 0.68),
-  intensity: 1.65,
-  castShadows: true,
-  shadowResolution: 2048
+  intensity: 1.25,
+  castShadows: false
 });
 sun.setEulerAngles(42, 28, 0);
 app.root.addChild(sun);
@@ -192,14 +192,21 @@ makeBuilding(31, 52, 15, 24, 34, towerMats[2], "Lagoon View Tower");
 const car = new pc.Entity("Gidi Cruiser");
 app.root.addChild(car);
 car.setPosition(-3.2, 0, 1.5);
-const carBody = addBox(car, "Gidi Cruiser body", MAT.dark, [0, 1.12, 0], [2.25, 0.82, 4.25]);
-addBox(car, "SUV bonnet", MAT.dark, [0, 1.55, 1.23], [2.05, 0.22, 1.28]);
-addBox(car, "SUV cabin", MAT.dark, [0, 2.02, -0.38], [1.78, 0.92, 2.08]);
+const carBody = addBox(car, "Gidi Cruiser body", MAT.vehiclePaint, [0, 1.12, 0], [2.25, 0.82, 4.25]);
+addBox(car, "SUV bonnet", MAT.vehiclePaint, [0, 1.55, 1.23], [2.05, 0.22, 1.28]);
+addBox(car, "SUV cabin", MAT.vehiclePaint, [0, 2.02, -0.38], [1.78, 0.92, 2.08]);
+addBox(car, "SUV roof panel", MAT.vehiclePaint, [0, 2.49, -0.38], [1.72, 0.12, 1.92]);
+addBox(car, "SUV left roof rail", MAT.silver, [-0.72, 2.58, -0.38], [0.07, 0.07, 1.72]);
+addBox(car, "SUV right roof rail", MAT.silver, [0.72, 2.58, -0.38], [0.07, 0.07, 1.72]);
 addBox(car, "Front windscreen", MAT.glass, [0, 2.18, 0.73], [1.62, 0.66, 0.06], [-19, 0, 0]);
 addBox(car, "Rear windscreen", MAT.glass, [0, 2.18, -1.42], [1.62, 0.66, 0.06], [19, 0, 0]);
 addBox(car, "Left side glass", MAT.glass, [-0.91, 2.15, -0.36], [0.06, 0.55, 1.76]);
 addBox(car, "Right side glass", MAT.glass, [0.91, 2.15, -0.36], [0.06, 0.55, 1.76]);
-addBox(car, "Front grille", MAT.silver, [0, 1.15, 2.14], [0.95, 0.28, 0.08]);
+addBox(car, "Front grille surround", MAT.silver, [0, 1.15, 2.14], [1.12, 0.34, 0.08]);
+addBox(car, "Front grille insert", MAT.dark, [0, 1.15, 2.195], [0.82, 0.23, 0.035]);
+for (let i = 0; i < 5; i++) addBox(car, "Front grille chrome slat", MAT.silver, [0, 1.06 + i * 0.045, 2.22], [0.78, 0.018, 0.025]);
+addBox(car, "Left side mirror", MAT.vehiclePaint, [-1.12, 1.92, 0.48], [0.22, 0.16, 0.28]);
+addBox(car, "Right side mirror", MAT.vehiclePaint, [1.12, 1.92, 0.48], [0.22, 0.16, 0.28]);
 addBox(car, "Front bumper", MAT.silver, [0, 0.68, 2.15], [2.22, 0.18, 0.18]);
 addBox(car, "Rear bumper", MAT.silver, [0, 0.68, -2.15], [2.22, 0.18, 0.18]);
 addBox(car, "Left headlamp", MAT.headlamp, [-0.82, 1.45, 2.16], [0.37, 0.2, 0.08]);
@@ -208,6 +215,8 @@ addBox(car, "Left tail lamp", MAT.red, [-0.88, 1.38, -2.15], [0.22, 0.43, 0.08])
 addBox(car, "Right tail lamp", MAT.red, [0.88, 1.38, -2.15], [0.22, 0.43, 0.08]);
 addBox(car, "Purple lower sill", MAT.purple, [0, 0.61, 0], [1.95, 0.08, 2.8]);
 addBox(car, "Purple cabin accent", MAT.purpleGlow, [0, 1.62, -0.42], [1.15, 0.035, 1.35]);
+addBox(car, "Front lower air intake", MAT.dark, [0, 0.82, 2.245], [0.92, 0.12, 0.045]);
+addBox(car, "Rear number plate", MAT.white, [0, 1.0, -2.205], [0.62, 0.18, 0.035]);
 const wheels = [];
 for (const x of [-1.12, 1.12]) {
   for (const z of [-1.42, 1.42]) {
@@ -240,6 +249,9 @@ addBox(player, "Karo left arm", MAT.shirt, [-0.43, 1.26, 0.02], [0.22, 0.72, 0.2
 addBox(player, "Karo right arm", MAT.shirt, [0.43, 1.26, 0.02], [0.22, 0.72, 0.24], [0, 0, 9]);
 addBox(player, "Karo left leg", MAT.trousers, [-0.18, 0.48, 0], [0.23, 0.72, 0.26]);
 addBox(player, "Karo right leg", MAT.trousers, [0.18, 0.48, 0], [0.23, 0.72, 0.26]);
+addBox(player, "Karo left shoe", MAT.dark, [-0.18, 0.09, 0.12], [0.27, 0.16, 0.42]);
+addBox(player, "Karo right shoe", MAT.dark, [0.18, 0.09, 0.12], [0.27, 0.16, 0.42]);
+addShape(player, "Karo hair", "sphere", MAT.dark, [0, 2.08, -0.015], [0.34, 0.18, 0.34]);
 
 // Golden arrival marker on Marina Road.
 const marker = new pc.Entity("Marina checkpoint");
