@@ -49,3 +49,12 @@ The Unity files in Assets/ are intentionally retained and are not loaded by this
 - Browser entry cache version: `main.js?v=17`.
 
 This milestone is source-committed but not yet verified in Safari or on a physical iPad. The procedural character is still a visual prototype; the next asset milestone is a proper skinned and textured character model with authored walk/run/idle animations.
+
+
+## Marina playable-boundary and camera pass (v18)
+
+- Karo's on-foot framing is closer and slightly higher in screen composition, and the lightweight character rig is scaled modestly for readability.
+- On-foot movement is constrained to the Marina boulevard/pavements, the glass-lobby forecourt, and bridge/ramp deck surfaces. Grass and unbuilt terrain are blocked.
+- Movement resolves each axis independently at the walkable boundary so Karo can slide along an edge rather than stopping completely.
+- The page imports `main.js?v=18` to avoid reusing the previous cached module.
+- This is still a procedural character blockout and greybox environment. Bridge seam geometry and real-device appearance still require a fresh Safari recording to assess.
