@@ -594,19 +594,19 @@ enum GidiCruiserFactory {
             chamfer: 0.085
         )
 
-        // Nigeria uses right-hand-drive vehicles: the steering wheel is on +X.
+        // Nigeria drives on the right; the steering wheel is on the vehicle's left (-X).
         let steeringGeometry = SCNTorus(ringRadius: 0.22, pipeRadius: 0.028)
         steeringGeometry.firstMaterial = makeMaterial(satinMetal, roughness: 0.36, metalness: 0.62)
         let steeringWheel = SCNNode(geometry: steeringGeometry)
-        steeringWheel.name = "Gidi Cruiser right-hand-drive steering wheel"
-        steeringWheel.position = SCNVector3(0.52, 0.91, -0.88)
+        steeringWheel.name = "Gidi Cruiser left-hand-drive steering wheel"
+        steeringWheel.position = SCNVector3(-0.52, 0.91, -0.88)
         steeringWheel.eulerAngles.x = 0.18
         chassis.addChildNode(steeringWheel)
 
         _ = addBox(
             "Gidi Cruiser steering column",
             size: SCNVector3(0.11, 0.10, 0.36),
-            position: SCNVector3(0.52, 0.82, -0.76),
+            position: SCNVector3(-0.52, 0.82, -0.76),
             color: trim,
             roughness: 0.64,
             parent: chassis,
@@ -616,7 +616,7 @@ enum GidiCruiserFactory {
         _ = addBox(
             "Gidi Cruiser instrument binnacle",
             size: SCNVector3(0.48, 0.18, 0.14),
-            position: SCNVector3(0.52, 0.91, -1.08),
+            position: SCNVector3(-0.52, 0.91, -1.08),
             color: trim,
             roughness: 0.42,
             parent: chassis,
