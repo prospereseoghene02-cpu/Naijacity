@@ -253,7 +253,7 @@ addShape(marker, "Checkpoint crown", "torus", MAT.gold, [0, 4.3, 0], [1.0, 1.0, 
 // This is currently a visual greybox; elevated driving physics and access roads are separate work.
 const lagosBridges = new LagosBridgeNetwork(app);
 const bridgeBuild = lagosBridges.build();
-const traffic = new TrafficVehicleSystem(app, bridgeBuild.lanes, { maxVehicles: 8 });
+const traffic = new TrafficVehicleSystem(app, bridgeBuild.lanes, { maxVehicles: 12 });
 
 const camera = new pc.Entity("Third person camera");
 camera.addComponent("camera", {
