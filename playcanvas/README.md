@@ -115,3 +115,12 @@ This source change is committed but not yet browser-tested or validated on a phy
 - Connected mission progression to on-foot proximity and vehicle position in `src/main.js`; refreshed the page cache version to `main.js?v=23`.
 - This is the first mission gameplay loop, not the complete Karo/Zee/Bami story chapter. Dialogue, branching consequences, save/load, character switching, combat, and mission interiors remain future work.
 - Code is committed but has not yet been browser-tested or tested on a physical iPad. The far-shore trigger uses the current gameplay-scale bridge coordinates.
+
+
+## Story dialogue milestone (v24)
+
+- Added an original four-line opening exchange between Karo, Zee and Bami when Karo enters the Gidi Cruiser.
+- Added a mobile-friendly dialogue panel with speaker name and a Continue / Start Drive action.
+- Vehicle movement is held while the opening conversation is on screen; the Marina driving objective begins after the final line.
+- This is opening mission setup, not a complete story chapter. Voice acting, cinematic camera cuts, branching dialogue, mission persistence and real-device validation remain future work.
+- Browser entry cache version: `main.js?v=24`.
