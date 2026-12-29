@@ -141,3 +141,11 @@ This source change is committed but not yet browser-tested or validated on a phy
 - Finishing a companion conversation returns to free movement without advancing or replacing the main Marina mission stage.
 - The talk control is hidden while driving or while another dialogue is active; the existing vehicle enter/exit control remains separate.
 - This pass uses the existing procedural companion blockouts. It does not yet add companion movement, follow behaviour, voice acting, facial animation, or final character models.
+
+
+## Companion follow pass (v27)
+- Zee and Bami now have articulated arm and leg pivots for a basic procedural walking cycle.
+- After the opening group conversation completes, both companions enter follow mode when Karo is on foot.
+- They maintain separate trailing positions, turn toward their movement direction, and stop when close to their follow slots.
+- Follow movement is constrained by the existing walkable-area checks. They do not yet follow into vehicles, use navmesh/pathfinding, avoid dynamic obstacles, or react to branching mission events.
+- The browser source has been committed; runtime behaviour still needs Safari and physical-device testing.
