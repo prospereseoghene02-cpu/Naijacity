@@ -40,3 +40,12 @@ This is a GAMEPLAY GREYBOX, not the finished Naija City art build. The bridge la
 An original Gidi Cruiser handling profile now separates throttle, service braking, reverse, rolling resistance and speed-sensitive steering from the scene loop. The SUV and danfo blockouts also have additional original exterior details, and moving traffic vehicles have more complete front/rear lighting, glazing, trim and wheel hubs. This remains kinematic arcade handling, not tyre-contact or suspension physics. Next passes should replace the blockout vehicle meshes with original detailed Nigerian vehicle art, add wheel/suspension and collision physics, and profile performance on iPad and lower-end phones.
 
 The Unity files in Assets/ are intentionally retained and are not loaded by this PlayCanvas test.
+
+## Visual milestone — Karo character and camera refinement
+
+- Refined Karo's lightweight procedural suit rig with shirt collar, tie knot/blade, jacket buttons, neck, ears, simple facial features, shirt cuffs, hands and polished shoes. This remains a placeholder rig, not a production skinned human model.
+- Reframed the third-person camera with a closer over-shoulder composition and damped follow motion to keep Karo legible while showing more of the Marina environment.
+- Narrowed the camera field of view slightly for a less distant, less distorted character presentation.
+- Browser entry cache version: `main.js?v=17`.
+
+This milestone is source-committed but not yet verified in Safari or on a physical iPad. The procedural character is still a visual prototype; the next asset milestone is a proper skinned and textured character model with authored walk/run/idle animations.
