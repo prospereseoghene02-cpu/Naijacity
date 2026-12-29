@@ -358,32 +358,52 @@ for (const z of [-6.5, 5.6]) {
   addBox(forecourt, "Clipped green hedge", MAT.hedge, [2.35, 1.08, z], [1.05, 0.48, 3.8]);
 }
 
-// Player avatar for the first movement and vehicle-entry test.
-const player = new pc.Entity("Player — Karo test avatar");
+// Karo — refined procedural story-character blockout.
+// The rig stays lightweight for mobile while adding layered tailoring, hands,
+// shoes and facial features. Replace this rig with a skinned character asset later.
+const player = new pc.Entity("Player — Karo story character");
 app.root.addChild(player);
 player.setPosition(-8.8, 0, -13.5);
-addBox(player, "Karo tailored suit jacket", MAT.suit, [0, 1.22, 0], [0.68, 0.86, 0.39]);
-addBox(player, "Karo white shirt front", MAT.shirtWhite, [0, 1.28, 0.205], [0.30, 0.66, 0.025]);
-addBox(player, "Karo burgundy tie", MAT.tie, [0, 1.34, 0.228], [0.075, 0.42, 0.025]);
-addBox(player, "Karo suit lapel left", MAT.white, [-0.13, 1.52, 0.205], [0.10, 0.30, 0.035], [0, 0, -14]);
-addBox(player, "Karo suit lapel right", MAT.white, [0.13, 1.52, 0.205], [0.10, 0.30, 0.035], [0, 0, 14]);
-addShape(player, "Karo head", "sphere", MAT.skin, [0, 1.88, 0], [0.34, 0.38, 0.34]);
+const karoNeck = material("Karo neck", 0.40, 0.21, 0.13);
+const karoFaceDetail = material("Karo facial detail", 0.075, 0.045, 0.035);
+const karoShoeLeather = material("Karo polished black leather", 0.025, 0.028, 0.032, 0.24, 0.08);
+const karoCuff = material("Karo shirt cuff", 0.88, 0.87, 0.81);
+addBox(player, "Karo tailored suit jacket", MAT.suit, [0, 1.22, 0], [0.70, 0.86, 0.40]);
+addBox(player, "Karo white shirt front", MAT.shirtWhite, [0, 1.29, 0.211], [0.31, 0.68, 0.026]);
+addBox(player, "Karo shirt collar", MAT.shirtWhite, [0, 1.68, 0.16], [0.34, 0.16, 0.29]);
+addBox(player, "Karo burgundy tie knot", MAT.tie, [0, 1.62, 0.237], [0.10, 0.12, 0.045]);
+addShape(player, "Karo burgundy tie blade", "box", MAT.tie, [0, 1.39, 0.239], [0.085, 0.34, 0.035]);
+addBox(player, "Karo left suit lapel", MAT.white, [-0.15, 1.51, 0.224], [0.105, 0.32, 0.035], [0, 0, -17]);
+addBox(player, "Karo right suit lapel", MAT.white, [0.15, 1.51, 0.224], [0.105, 0.32, 0.035], [0, 0, 17]);
+for (const y of [1.22, 1.39]) addShape(player, "Karo jacket button", "sphere", MAT.bronze, [0.12, y, 0.214], [0.035, 0.035, 0.018]);
+addShape(player, "Karo neck", "cylinder", karoNeck, [0, 1.76, 0], [0.13, 0.13, 0.13]);
+addShape(player, "Karo head", "sphere", MAT.skin, [0, 1.98, 0], [0.31, 0.37, 0.30]);
+addShape(player, "Karo hair", "sphere", MAT.dark, [0, 2.17, -0.025], [0.315, 0.17, 0.31]);
+addShape(player, "Karo left ear", "sphere", MAT.skin, [-0.30, 1.99, 0], [0.055, 0.09, 0.065]);
+addShape(player, "Karo right ear", "sphere", MAT.skin, [0.30, 1.99, 0], [0.055, 0.09, 0.065]);
+for (const side of [-1, 1]) {
+  addShape(player, "Karo eye", "sphere", karoFaceDetail, [side * 0.105, 2.025, 0.267], [0.035, 0.025, 0.018]);
+  addShape(player, "Karo eyebrow", "box", MAT.dark, [side * 0.105, 2.075, 0.267], [0.09, 0.018, 0.025]);
+}
+addShape(player, "Karo nose", "sphere", MAT.skin, [0, 1.98, 0.295], [0.055, 0.075, 0.06]);
 const karoLimbs = {};
 for (const side of [-1, 1]) {
   const sideName = side < 0 ? "left" : "right";
-  const armPivot = new pc.Entity("Karo " + sideName + " arm pivot");
+  const armPivot = new pc.Entity("Karo " + sideName + " shoulder pivot");
   player.addChild(armPivot);
-  armPivot.setLocalPosition(side * 0.34, 1.57, 0);
-  addBox(armPivot, "Karo " + sideName + " suit sleeve", MAT.suit, [0, -0.25, 0], [0.22, 0.60, 0.24]);
-  const legPivot = new pc.Entity("Karo " + sideName + " leg pivot");
+  armPivot.setLocalPosition(side * 0.35, 1.57, 0);
+  addShape(armPivot, "Karo " + sideName + " tailored sleeve", "box", MAT.suit, [0, -0.25, 0], [0.23, 0.61, 0.25]);
+  addShape(armPivot, "Karo " + sideName + " shirt cuff", "box", MAT.shirtWhite, [0, -0.53, 0.012], [0.235, 0.09, 0.255]);
+  addShape(armPivot, "Karo " + sideName + " hand", "sphere", MAT.skin, [0, -0.66, 0.015], [0.12, 0.15, 0.12]);
+  const legPivot = new pc.Entity("Karo " + sideName + " hip pivot");
   player.addChild(legPivot);
   legPivot.setLocalPosition(side * 0.18, 0.78, 0);
-  addBox(legPivot, "Karo " + sideName + " trouser leg", MAT.trousers, [0, -0.25, 0], [0.23, 0.58, 0.25]);
-  addBox(legPivot, "Karo " + sideName + " shoe", MAT.dark, [0, -0.56, 0.12], [0.27, 0.16, 0.42]);
+  addBox(legPivot, "Karo " + sideName + " tailored trouser", MAT.trousers, [0, -0.25, 0], [0.235, 0.60, 0.26]);
+  addBox(legPivot, "Karo " + sideName + " polished shoe", karoShoeLeather, [0, -0.56, 0.12], [0.28, 0.16, 0.43]);
+  addBox(legPivot, "Karo " + sideName + " shoe sole", MAT.black, [0, -0.635, 0.13], [0.285, 0.045, 0.44]);
   karoLimbs[sideName + "Arm"] = armPivot;
   karoLimbs[sideName + "Leg"] = legPivot;
 }
-addShape(player, "Karo hair", "sphere", MAT.dark, [0, 2.08, -0.015], [0.34, 0.18, 0.34]);
 
 // Keep the locally-built Karo rig active for reliable procedural walk animation.
 // A remote static GLB was loading in a T-pose without an animation controller.
@@ -407,7 +427,7 @@ const traffic = new TrafficVehicleSystem(app, bridgeBuild.lanes, { maxVehicles: 
 const camera = new pc.Entity("Third person camera");
 camera.addComponent("camera", {
   clearColor: new pc.Color(0.55, 0.63, 0.72),
-  fov: 62,
+  fov: 58,
   nearClip: 0.1,
   farClip: 560
 });
@@ -620,15 +640,27 @@ function updateDrive(dt) {
   }
 }
 
-function updateCamera() {
+let cameraReady = false;
+function updateCamera(dt = 1 / 60) {
   const target = driving ? car.getPosition() : player.getPosition();
   const yaw = driving ? carYaw : playerYaw;
-  const distance = driving ? 10.5 : 8.5;
-  const height = driving ? 5.0 : 4.6;
-  const tx = target.x - Math.sin(yaw) * distance;
-  const tz = target.z - Math.cos(yaw) * distance;
-  camera.setPosition(tx, target.y + height, tz);
-  camera.lookAt(target.x, target.y + (driving ? 1.45 : 1.1), target.z + (driving ? 1.1 : 0.2));
+  // Shoulder-follow framing keeps the character readable while revealing more
+  // of the street and architecture, with damped motion instead of hard snapping.
+  const distance = driving ? 10.8 : 6.9;
+  const height = driving ? 4.8 : 3.65;
+  const shoulder = driving ? 0 : 0.72;
+  const tx = target.x - Math.sin(yaw) * distance + Math.cos(yaw) * shoulder;
+  const tz = target.z - Math.cos(yaw) * distance - Math.sin(yaw) * shoulder;
+  const desired = new pc.Vec3(tx, target.y + height, tz);
+  if (!cameraReady) {
+    camera.setPosition(desired);
+    cameraReady = true;
+  } else {
+    const current = camera.getPosition();
+    const blend = 1 - Math.exp(-Math.max(0, dt) * 6.5);
+    camera.setPosition(current.lerp(current, desired, blend));
+  }
+  camera.lookAt(target.x, target.y + (driving ? 1.45 : 1.25), target.z + (driving ? 1.1 : 0.25));
 }
 
 let speedTimer = 0;
@@ -641,7 +673,7 @@ app.on("update", (dt) => {
     speedTimer += safeDt;
     if (speedTimer > 0.15) { speedText.textContent = "0"; speedTimer = 0; }
   }
-  updateCamera();
+  updateCamera(safeDt);
 });
 
 setDriveControlsVisible(false);
