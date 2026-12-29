@@ -124,7 +124,6 @@ enum GidiCruiserFactory {
             light.intensity = 0
             light.spotInnerAngle = 16
             light.spotOuterAngle = 34
-            light.spotFalloffExponent = 2.2
             light.attenuationStartDistance = 1.0
             light.attenuationEndDistance = 42
             light.zNear = 0.05
