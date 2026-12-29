@@ -116,7 +116,7 @@ export class RoadSpline {
     if (collision && this.options.collision) {
       entity.addComponent("collision", {
         type: "box",
-        halfExtents: new pc.Vec3(scale.x * 0.5, scale.y * 0.5, scale.z * 0.5)
+        halfExtents: new pc.Vec3(0.5, 0.5, 0.5)
       });
       entity.addComponent("rigidbody", { type: "static", friction: 0.9, restitution: 0 });
     }
