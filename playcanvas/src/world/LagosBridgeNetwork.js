@@ -133,6 +133,18 @@ export class LagosBridgeNetwork {
       speedLimitKph: 50,
       laneWidth: 3.5
     });
+    const marinaPoints = [
+      new pc.Vec3(-3.1, 0.16, -42),
+      new pc.Vec3(-3.1, 0.16, -20),
+      new pc.Vec3(-2.0, 0.16, 2),
+      new pc.Vec3(-0.8, 0.16, 22)
+    ];
+    const marinaLane = this.lanes.add(new TrafficLane({
+      id: "marina-eastbound",
+      points: marinaPoints,
+      speedLimitKph: 45,
+      laneWidth: 3.3
+    }));
     const approachLane = this.lanes.add(new TrafficLane({
       id: "marina-to-lekki-ikoyi-approach",
       points: approachPoints,
@@ -140,6 +152,7 @@ export class LagosBridgeNetwork {
       laneWidth: 3.4
     }));
     this.lanes.add(lane);
+    marinaLane.connect(approachLane);
     approachLane.connect(lane);
     return lane;
   }
