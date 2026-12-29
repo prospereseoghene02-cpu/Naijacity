@@ -375,11 +375,46 @@ export class LagosBridgeNetwork {
       laneWidth: 3.2
     }));
 
+    // Opposite-direction ramps carry return traffic down from the elevated deck.
+    const northReturnRamp = this.lanes.add(new TrafficLane({
+      id: "third-mainland-north-return-ramp",
+      points: rampNorth.slice().reverse(),
+      speedLimitKph: 40,
+      laneWidth: 3.2
+    }));
+    const southReturnRamp = this.lanes.add(new TrafficLane({
+      id: "third-mainland-south-return-ramp",
+      points: rampSouth.slice().reverse(),
+      speedLimitKph: 40,
+      laneWidth: 3.2
+    }));
+    const northReturnAccess = this.lanes.add(new TrafficLane({
+      id: "third-mainland-north-return-ground-approach",
+      points: northApproach.slice().reverse(),
+      speedLimitKph: 30,
+      laneWidth: 3.2
+    }));
+    const southReturnAccess = this.lanes.add(new TrafficLane({
+      id: "third-mainland-south-return-ground-approach",
+      points: southApproach.slice().reverse(),
+      speedLimitKph: 30,
+      laneWidth: 3.2
+    }));
+
     mainLane.connect(northLane);
     mainLane.connect(southLane);
     northAccessLane.connect(northLane);
     southAccessLane.connect(southLane);
-    return { mainLane, returnMainLane, northLane, southLane, northAccessLane, southAccessLane };
+    returnMainLane.connect(northReturnRamp);
+    returnMainLane.connect(southReturnRamp);
+    northReturnRamp.connect(northReturnAccess);
+    southReturnRamp.connect(southReturnAccess);
+    return {
+      mainLane, returnMainLane, northLane, southLane,
+      northAccessLane, southAccessLane,
+      northReturnRamp, southReturnRamp,
+      northReturnAccess, southReturnAccess
+    };
   }
 
   build() {
