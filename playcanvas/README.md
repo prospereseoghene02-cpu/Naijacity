@@ -58,3 +58,16 @@ This milestone is source-committed but not yet verified in Safari or on a physic
 - Movement resolves each axis independently at the walkable boundary so Karo can slide along an edge rather than stopping completely.
 - The page imports `main.js?v=18` to avoid reusing the previous cached module.
 - This is still a procedural character blockout and greybox environment. Bridge seam geometry and real-device appearance still require a fresh Safari recording to assess.
+
+
+## Mobile optimization reference pass (v19)
+
+The Dropbox phone-profile reports were reviewed for optimization principles, not for copying proprietary game assets. Naija City now has a small device-quality profile:
+
+- `high`, `balanced`, and `compatibility` tiers select pixel ratio, traffic count, fog distance and camera far clip together.
+- Automatic selection uses available device memory and CPU-core hints when the browser exposes them; unknown values default to balanced.
+- Manual testing overrides are available with `?quality=high`, `?quality=balanced`, or `?quality=compatibility`.
+- The compatibility tier is intended to reduce GPU fill cost and traffic update work on older devices; it is not a guarantee of a particular frame rate.
+- The phone-build report demonstrates the value of classifying texture payloads and reducing oversized audio streams. Naija City will use original assets and licensed audio, with platform-specific texture/audio variants rather than Rockstar files.
+
+The current prototype still needs real-device profiling before any tier can be called validated.
