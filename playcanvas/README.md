@@ -71,3 +71,15 @@ The Dropbox phone-profile reports were reviewed for optimization principles, not
 - The phone-build report demonstrates the value of classifying texture payloads and reducing oversized audio streams. Naija City will use original assets and licensed audio, with platform-specific texture/audio variants rather than Rockstar files.
 
 The current prototype still needs real-device profiling before any tier can be called validated.
+
+
+## Original vehicle engineering catalogue (v20)
+
+- Added `src/vehicles/VehicleProfiles.js` with original first-pass profiles for the Gidi Cruiser, Lagos Danfo, Island Executive, Mainland Sport and Island Hauler.
+- Each profile records vehicle class, drivetrain, dimensions, wheelbase, mass, engine power/torque targets, speed and handling targets, plus suspension and tyre-grip targets.
+- The Gidi Cruiser's live arcade handling now reads from this catalogue. The other profiles are authored starting data and are not yet connected to drivable vehicle entities.
+- Suspension and tyre fields are data only at this milestone; the current driving model remains kinematic and does not yet simulate wheel contact, suspension travel or physical tyre forces.
+- These values are original gameplay tuning estimates, not verified real-world specifications and not copied vehicle metadata.
+- Browser entry cache version: `main.js?v=20`.
+
+This source change is committed, but it has not yet been browser-tested or validated on a physical iPad/iPhone.
