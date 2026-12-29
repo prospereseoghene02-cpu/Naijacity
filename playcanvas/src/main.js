@@ -1,7 +1,7 @@
 import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
 import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js?v=3";
 import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=5";
-import { stepVehicleDynamics, GIDI_CRUISER_PROFILE } from "./vehicles/VehicleDynamics.js?v=1";
+import { stepVehicleDynamics, GIDI_CRUISER_PROFILE } from "./vehicles/VehicleDynamics.js?v=2";
 import { getMobileQualityProfile } from "./config/MobileQuality.js?v=1";
 
 const canvas = document.getElementById("application-canvas");
