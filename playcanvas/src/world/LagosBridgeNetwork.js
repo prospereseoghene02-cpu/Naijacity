@@ -246,6 +246,36 @@ export class LagosBridgeNetwork {
       this.roads.push(ramp);
     }
 
+    // Ground approaches let the player enter either interchange ramp from the city terrain.
+    const northApproach = [
+      new pc.Vec3(-70, 0.08, 180),
+      new pc.Vec3(-70, 0.65, 172),
+      new pc.Vec3(-70, 2.0, 164)
+    ];
+    const southApproach = [
+      new pc.Vec3(58, 0.08, 180),
+      new pc.Vec3(58, 0.72, 173),
+      new pc.Vec3(58, 1.4, 166)
+    ];
+    for (const [name, points] of [
+      ["Third Mainland north ground approach", northApproach],
+      ["Third Mainland south ground approach", southApproach]
+    ]) {
+      const approach = new RoadSpline(this.app, {
+        name,
+        points,
+        width: 9,
+        thickness: 0.4,
+        segmentsPerSpan: 8,
+        barriers: false,
+        collision: false,
+        roadColor: new pc.Color(0.105, 0.12, 0.14)
+      });
+      approach.root.reparent(this.root);
+      approach.build();
+      this.roads.push(approach);
+    }
+
     const mainLane = this.lanes.add(new TrafficLane({
       id: "third-mainland-mainline",
       points: mainPoints,
@@ -264,10 +294,24 @@ export class LagosBridgeNetwork {
       speedLimitKph: 40,
       laneWidth: 3.2
     }));
+    const northAccessLane = this.lanes.add(new TrafficLane({
+      id: "third-mainland-north-ground-approach",
+      points: northApproach,
+      speedLimitKph: 30,
+      laneWidth: 3.2
+    }));
+    const southAccessLane = this.lanes.add(new TrafficLane({
+      id: "third-mainland-south-ground-approach",
+      points: southApproach,
+      speedLimitKph: 30,
+      laneWidth: 3.2
+    }));
 
     mainLane.connect(northLane);
     mainLane.connect(southLane);
-    return { mainLane, northLane, southLane };
+    northAccessLane.connect(northLane);
+    southAccessLane.connect(southLane);
+    return { mainLane, northLane, southLane, northAccessLane, southAccessLane };
   }
 
   build() {
