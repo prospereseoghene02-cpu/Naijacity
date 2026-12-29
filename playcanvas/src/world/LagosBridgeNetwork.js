@@ -1,0 +1,226 @@
+import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
+import { RoadSpline } from "./RoadSpline.js";
+import { TrafficLane, TrafficLaneNetwork } from "../traffic/TrafficLane.js";
+
+/**
+ * First-pass Lagos bridge blockout.
+ * Video reference mapping from the project brief:
+ * - Lekki–Ikoyi Link Bridge: cable-stayed signature crossing.
+ * - Third Mainland Bridge/interchange: long elevated deck with branching ramps.
+ *
+ * These are gameplay-scale greybox layouts, not survey-accurate reconstructions.
+ */
+export class LagosBridgeNetwork {
+  constructor(app) {
+    if (!app) throw new Error("LagosBridgeNetwork requires a PlayCanvas Application.");
+    this.app = app;
+    this.root = new pc.Entity("Lagos Bridge Network");
+    app.root.addChild(this.root);
+    this.roads = [];
+    this.lanes = new TrafficLaneNetwork();
+    this.materials = this.makeMaterials();
+  }
+
+  makeMaterials() {
+    const make = (name, color, metalness = 0.05) => {
+      const material = new pc.StandardMaterial();
+      material.name = name;
+      material.diffuse.copy(color);
+      material.metalness = metalness;
+      material.gloss = 0.28;
+      material.update();
+      return material;
+    };
+    return {
+      concrete: make("Bridge pale concrete", new pc.Color(0.58, 0.60, 0.59)),
+      steel: make("Bridge structural steel", new pc.Color(0.20, 0.25, 0.29), 0.55),
+      cable: make("Bridge stay cables", new pc.Color(0.76, 0.78, 0.77), 0.4),
+      asphalt: make("Bridge asphalt", new pc.Color(0.105, 0.125, 0.15))
+    };
+  }
+
+  addBeam(name, start, end, thickness, material) {
+    const a = start.clone();
+    const b = end.clone();
+    const delta = b.clone().sub(a);
+    const length = delta.length();
+    const beam = new pc.Entity(name);
+    beam.addComponent("render", { type: "box" });
+    beam.render.material = material;
+    this.root.addChild(beam);
+    beam.setPosition(a.clone().add(b).mulScalar(0.5));
+    beam.setLocalScale(thickness, thickness, length);
+    beam.lookAt(b);
+    return beam;
+  }
+
+  addPylon(name, x, baseY, z, height, spread = 8) {
+    // Two tapered-looking legs and a cross beam form the recognizable tower silhouette.
+    const leftBase = new pc.Vec3(x - spread, baseY, z);
+    const rightBase = new pc.Vec3(x + spread, baseY, z);
+    const crownLeft = new pc.Vec3(x - 1.0, baseY + height, z);
+    const crownRight = new pc.Vec3(x + 1.0, baseY + height, z);
+    this.addBeam(name + " left leg", leftBase, crownLeft, 1.05, this.materials.concrete);
+    this.addBeam(name + " right leg", rightBase, crownRight, 1.05, this.materials.concrete);
+    this.addBeam(name + " crown", crownLeft, crownRight, 0.85, this.materials.concrete);
+    return new pc.Vec3(x, baseY + height, z);
+  }
+
+  addStayCables(prefix, pylonTop, deckPoints, count = 7) {
+    for (let i = 0; i < count; i++) {
+      const t = (i + 1) / (count + 1);
+      const index = Math.min(deckPoints.length - 1, Math.floor(t * deckPoints.length));
+      const target = deckPoints[index].clone();
+      target.y += 0.35;
+      this.addBeam(prefix + " stay cable " + i, pylonTop, target, 0.075, this.materials.cable);
+    }
+  }
+
+  buildLekkiIkoyiLink() {
+    const points = [
+      new pc.Vec3(4, 1.2, 42),
+      new pc.Vec3(15, 2.2, 52),
+      new pc.Vec3(29, 4.0, 63),
+      new pc.Vec3(44, 4.8, 76),
+      new pc.Vec3(59, 3.2, 89),
+      new pc.Vec3(72, 1.5, 101)
+    ];
+    const road = new RoadSpline(this.app, {
+      name: "Lekki–Ikoyi Link Bridge Deck",
+      points,
+      width: 15,
+      thickness: 0.55,
+      segmentsPerSpan: 8,
+      bankDegrees: 1.5,
+      barriers: true,
+      collision: false,
+      roadColor: new pc.Color(0.105, 0.12, 0.14),
+      barrierColor: new pc.Color(0.52, 0.55, 0.55)
+    });
+    road.root.reparent(this.root);
+    road.build();
+    this.roads.push(road);
+
+    const towerTop = this.addPylon(
+      "Lekki Ikoyi cable stay pylon", 38, 4.5, 70, 24, 6
+    );
+    this.addStayCables("Lekki Ikoyi", towerTop, points, 9);
+
+    const lane = new TrafficLane({
+      id: "lekki-ikoyi-eastbound",
+      points,
+      speedLimitKph: 50,
+      laneWidth: 3.5
+    });
+    this.lanes.add(lane);
+    return lane;
+  }
+
+  buildThirdMainlandInterchange() {
+    const mainPoints = [
+      new pc.Vec3(-105, 8, 118),
+      new pc.Vec3(-70, 8.8, 119),
+      new pc.Vec3(-32, 9.4, 121),
+      new pc.Vec3(8, 9.0, 124),
+      new pc.Vec3(48, 8.2, 128),
+      new pc.Vec3(88, 7.5, 132)
+    ];
+    const mainRoad = new RoadSpline(this.app, {
+      name: "Third Mainland Bridge Elevated Deck",
+      points: mainPoints,
+      width: 18,
+      thickness: 0.65,
+      segmentsPerSpan: 10,
+      bankDegrees: 0.35,
+      barriers: true,
+      collision: false,
+      roadColor: new pc.Color(0.11, 0.13, 0.15),
+      barrierColor: new pc.Color(0.48, 0.50, 0.50)
+    });
+    mainRoad.root.reparent(this.root);
+    mainRoad.build();
+    this.roads.push(mainRoad);
+
+    // Repeated piers beneath the long deck.
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      const x = -100 + t * 184;
+      const z = 118 + t * 14;
+      const pier = new pc.Entity("Third Mainland support pier " + i);
+      pier.addComponent("render", { type: "cylinder" });
+      pier.render.material = this.materials.concrete;
+      this.root.addChild(pier);
+      pier.setPosition(x, 3.7, z);
+      pier.setLocalScale(1.6, 7.4, 1.6);
+    }
+
+    const rampNorth = [
+      new pc.Vec3(-34, 9.2, 121),
+      new pc.Vec3(-42, 7.5, 139),
+      new pc.Vec3(-54, 5.2, 154),
+      new pc.Vec3(-70, 2.0, 164)
+    ];
+    const rampSouth = [
+      new pc.Vec3(12, 9.0, 124),
+      new pc.Vec3(24, 7.1, 143),
+      new pc.Vec3(39, 4.5, 157),
+      new pc.Vec3(58, 1.4, 166)
+    ];
+
+    for (const [name, points] of [
+      ["Third Mainland north interchange ramp", rampNorth],
+      ["Third Mainland south interchange ramp", rampSouth]
+    ]) {
+      const ramp = new RoadSpline(this.app, {
+        name,
+        points,
+        width: 9,
+        thickness: 0.48,
+        segmentsPerSpan: 8,
+        bankDegrees: 2,
+        barriers: true,
+        collision: false,
+        roadColor: new pc.Color(0.105, 0.12, 0.14),
+        barrierColor: new pc.Color(0.48, 0.50, 0.50)
+      });
+      ramp.root.reparent(this.root);
+      ramp.build();
+      this.roads.push(ramp);
+    }
+
+    const mainLane = this.lanes.add(new TrafficLane({
+      id: "third-mainland-mainline",
+      points: mainPoints,
+      speedLimitKph: 80,
+      laneWidth: 3.6
+    }));
+    const northLane = this.lanes.add(new TrafficLane({
+      id: "third-mainland-north-ramp",
+      points: rampNorth,
+      speedLimitKph: 40,
+      laneWidth: 3.2
+    }));
+    const southLane = this.lanes.add(new TrafficLane({
+      id: "third-mainland-south-ramp",
+      points: rampSouth,
+      speedLimitKph: 40,
+      laneWidth: 3.2
+    }));
+
+    mainLane.connect(northLane);
+    mainLane.connect(southLane);
+    return { mainLane, northLane, southLane };
+  }
+
+  build() {
+    const lekkiIkoyiLane = this.buildLekkiIkoyiLink();
+    const thirdMainland = this.buildThirdMainlandInterchange();
+    return { root: this.root, lanes: this.lanes, lekkiIkoyiLane, thirdMainland };
+  }
+
+  destroy() {
+    for (const road of this.roads) road.destroy();
+    this.root.destroy();
+    this.roads.length = 0;
+  }
+}
