@@ -2,9 +2,12 @@ import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playca
 import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js?v=3";
 import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=5";
 import { stepVehicleDynamics, GIDI_CRUISER_PROFILE } from "./vehicles/VehicleDynamics.js?v=1";
+import { getMobileQualityProfile } from "./config/MobileQuality.js?v=1";
 
 const canvas = document.getElementById("application-canvas");
 const app = new pc.Application(canvas);
+const QUALITY = getMobileQualityProfile();
+app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, QUALITY.maxPixelRatio);
 app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
 app.setCanvasResolution(pc.RESOLUTION_AUTO);
 window.addEventListener("resize", () => app.resizeCanvas());
@@ -14,7 +17,7 @@ app.scene.ambientLight = new pc.Color(0.72, 0.74, 0.78);
 app.scene.fog.type = pc.FOG_LINEAR;
 app.scene.fog.color = new pc.Color(0.68, 0.75, 0.82);
 app.scene.fog.start = 145;
-app.scene.fog.end = 620;
+app.scene.fog.end = QUALITY.fogEnd;
 
 const mats = {};
 function material(name, r, g, b, roughness = 0.85, metalness = 0) {
@@ -423,14 +426,14 @@ addShape(marker, "Checkpoint crown", "torus", MAT.gold, [0, 4.3, 0], [1.0, 1.0, 
 // This is currently a visual greybox; elevated driving physics and access roads are separate work.
 const lagosBridges = new LagosBridgeNetwork(app);
 const bridgeBuild = lagosBridges.build();
-const traffic = new TrafficVehicleSystem(app, bridgeBuild.lanes, { maxVehicles: 16 });
+const traffic = new TrafficVehicleSystem(app, bridgeBuild.lanes, { maxVehicles: QUALITY.maxVehicles });
 
 const camera = new pc.Entity("Third person camera");
 camera.addComponent("camera", {
   clearColor: new pc.Color(0.55, 0.63, 0.72),
   fov: 58,
   nearClip: 0.1,
-  farClip: 560
+  farClip: QUALITY.farClip
 });
 app.root.addChild(camera);
 
