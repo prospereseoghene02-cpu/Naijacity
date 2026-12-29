@@ -37,7 +37,7 @@ export class RoadSpline {
       shoulderWidth: 0.8,
       barriers: true,
       collision: true,
-      roadColor: new pc.Color(0.12, 0.14, 0.16),
+      roadColor: new pc.Color(0.15, 0.17, 0.19),
       barrierColor: new pc.Color(0.42, 0.44, 0.44),
       ...options
     };
@@ -145,7 +145,7 @@ export class RoadSpline {
 
       this.addBox(
         "Road deck " + i, this.materials.road, roadCenter,
-        new pc.Vec3(width, thickness, length + 0.12),
+        new pc.Vec3(width, thickness, length + 0.42),
         yaw, bank, true
       );
 
