@@ -77,6 +77,27 @@ export class LagosBridgeNetwork {
   }
 
   buildLekkiIkoyiLink() {
+    // Ground-to-deck approach joins the existing Marina boulevard to the bridge.
+    const approachPoints = [
+      new pc.Vec3(0, 0.08, 22),
+      new pc.Vec3(0.5, 0.28, 30),
+      new pc.Vec3(2.0, 0.72, 36),
+      new pc.Vec3(4, 1.2, 42)
+    ];
+    const approach = new RoadSpline(this.app, {
+      name: "Marina to Lekki–Ikoyi Bridge Approach",
+      points: approachPoints,
+      width: 13,
+      thickness: 0.42,
+      segmentsPerSpan: 8,
+      barriers: false,
+      collision: false,
+      roadColor: new pc.Color(0.105, 0.12, 0.14)
+    });
+    approach.root.reparent(this.root);
+    approach.build();
+    this.roads.push(approach);
+
     const points = [
       new pc.Vec3(4, 1.2, 42),
       new pc.Vec3(15, 2.2, 52),
@@ -112,8 +133,45 @@ export class LagosBridgeNetwork {
       speedLimitKph: 50,
       laneWidth: 3.5
     });
+    const approachLane = this.lanes.add(new TrafficLane({
+      id: "marina-to-lekki-ikoyi-approach",
+      points: approachPoints,
+      speedLimitKph: 35,
+      laneWidth: 3.4
+    }));
     this.lanes.add(lane);
+    approachLane.connect(lane);
     return lane;
+  }
+
+  /**
+   * Returns the deck height when a world position is over one of this network's
+   * drivable spline surfaces; otherwise returns null.
+   */
+  getSurfaceHeightAt(x, z) {
+    let best = null;
+    let bestDistance = Infinity;
+    for (const road of this.roads) {
+      const samples = road.samples;
+      const halfWidth = road.options.width * 0.5;
+      for (let i = 0; i < samples.length - 1; i++) {
+        const a = samples[i];
+        const b = samples[i + 1];
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const lengthSq = dx * dx + dz * dz;
+        if (lengthSq < 0.0001) continue;
+        const t = pc.math.clamp(((x - a.x) * dx + (z - a.z) * dz) / lengthSq, 0, 1);
+        const px = a.x + dx * t;
+        const pz = a.z + dz * t;
+        const distance = Math.hypot(x - px, z - pz);
+        if (distance <= halfWidth - 0.65 && distance < bestDistance) {
+          bestDistance = distance;
+          best = a.y + (b.y - a.y) * t;
+        }
+      }
+    }
+    return best;
   }
 
   buildThirdMainlandInterchange() {
