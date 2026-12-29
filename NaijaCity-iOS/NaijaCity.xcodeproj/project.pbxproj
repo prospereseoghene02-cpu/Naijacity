@@ -38,6 +38,10 @@
       isa = PBXBuildFile;
       fileRef = A20000000000000000000009 /* TrafficManager.swift */;
     };
+    A10000000000000000000009 /* GidiCruiserFactory.swift in Sources */ = {
+      isa = PBXBuildFile;
+      fileRef = A2000000000000000000000A /* GidiCruiserFactory.swift */;
+    };
 
     A20000000000000000000001 /* NaijaCityApp.swift */ = {
       isa = PBXFileReference;
@@ -87,6 +91,12 @@
       path = TrafficManager.swift;
       sourceTree = "<group>";
     };
+    A2000000000000000000000A /* GidiCruiserFactory.swift */ = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = GidiCruiserFactory.swift;
+      sourceTree = "<group>";
+    };
     A20000000000000000000003 /* NaijaCity.app */ = {
       isa = PBXFileReference;
       explicitFileType = wrapper.application;
@@ -106,6 +116,7 @@
         A20000000000000000000007 /* PackExtractor.swift */,
         A20000000000000000000008 /* StreamingHUD.swift */,
         A20000000000000000000009 /* TrafficManager.swift */,
+        A2000000000000000000000A /* GidiCruiserFactory.swift */,
       );
       path = NaijaCity;
       sourceTree = "<group>";
@@ -146,6 +157,7 @@
         A10000000000000000000006 /* PackExtractor.swift in Sources */,
         A10000000000000000000007 /* StreamingHUD.swift in Sources */,
         A10000000000000000000008 /* TrafficManager.swift in Sources */,
+        A10000000000000000000009 /* GidiCruiserFactory.swift in Sources */,
       );
       runOnlyForDeploymentPostprocessing = 0;
     };
