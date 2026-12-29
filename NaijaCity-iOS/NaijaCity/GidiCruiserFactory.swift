@@ -171,12 +171,12 @@ enum GidiCruiserFactory {
             )
 
             for axleZ: Float in [-1.48, 1.48] {
-                let flareGeometry = SCNTorus(ringRadius: 0.565, pipeRadius: 0.092)
+                let flareGeometry = SCNTorus(ringRadius: 0.535, pipeRadius: 0.082)
                 flareGeometry.firstMaterial = makeMaterial(trim, roughness: 0.82)
                 let flare = SCNNode(geometry: flareGeometry)
                 flare.name = "Gidi Cruiser wheel arch flare"
                 flare.eulerAngles.y = .pi / 2
-                flare.position = SCNVector3(side * 1.055, -0.36, axleZ)
+                flare.position = SCNVector3(side * 1.055, -0.86, axleZ)
                 chassis.addChildNode(flare)
             }
         }
