@@ -109,8 +109,8 @@ function makeBuilding(x, z, width, depth, height, wallMat, name) {
 
   const roadSide = x < 0 ? 1 : -1;
   const faceX = roadSide * (width / 2 + 0.055);
-  const glassRows = Math.max(3, Math.floor((height - 4) / 3.05));
-  const glassCols = Math.max(3, Math.floor(depth / 2.45));
+  const glassRows = Math.min(8, Math.max(3, Math.floor((height - 4) / 3.05)));
+  const glassCols = Math.min(5, Math.max(3, Math.floor(depth / 2.8)));
   const windowWidth = Math.max(0.9, (depth - 3.2) / glassCols * 0.72);
 
   // Continuous shadow gaps and floor slabs make the facade read as architecture.
