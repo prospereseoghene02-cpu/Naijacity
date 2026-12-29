@@ -347,6 +347,8 @@ final class GameplayTestController: ObservableObject {
     private var chassisNode = SCNNode()
     private var physicsVehicle: SCNPhysicsVehicle!
     private var cruiserHeadlampMaterials: [SCNMaterial] = []
+    private var cruiserHeadlampLights: [SCNLight] = []
+    private let cruiserAudio = GidiCruiserAudio()
     private var cruiserBrakeLampMaterials: [SCNMaterial] = []
     private var timer: Timer?
     private var playerYaw: Float = 0
@@ -465,7 +467,11 @@ final class GameplayTestController: ObservableObject {
 
         scene.fogStartDistance = 90
         scene.fogEndDistance = 360
-        GidiCruiserFactory.setHeadlights(time == .night, materials: cruiserHeadlampMaterials)
+        GidiCruiserFactory.setHeadlights(
+            time == .night,
+            materials: cruiserHeadlampMaterials,
+            lights: cruiserHeadlampLights
+        )
     }
 
     private func buildCMSWaterfront() {
@@ -698,10 +704,12 @@ final class GameplayTestController: ObservableObject {
         physicsVehicle = assembly.physicsVehicle
         cruiserHeadlampMaterials = assembly.headlampMaterials
         cruiserBrakeLampMaterials = assembly.brakeLampMaterials
+        cruiserHeadlampLights = assembly.headlampLights
 
         GidiCruiserFactory.setHeadlights(
             timeOfDay == .night,
-            materials: cruiserHeadlampMaterials
+            materials: cruiserHeadlampMaterials,
+            lights: cruiserHeadlampLights
         )
         GidiCruiserFactory.setBrakeLights(
             false,
@@ -716,10 +724,12 @@ final class GameplayTestController: ObservableObject {
             inputBrake = false
             playerNode.physicsBody?.velocity = SCNVector3Zero
             playerNode.physicsBody?.type = .kinematic
+            cruiserAudio.beginDriving()
             playerNode.isHidden = true
         } else if mode == .inVehicle {
             let exitPosition = chassisNode.convertPosition(SCNVector3(2.8, 0.4, 0), to: nil)
             mode = .onFoot
+            cruiserAudio.endDriving()
             inputGas = false
             inputBrake = false
             inputLeft = false
@@ -757,6 +767,7 @@ final class GameplayTestController: ObservableObject {
         inputBrake = false
         inputLeft = false
         inputRight = false
+        cruiserAudio.endDriving()
     }
 
     private func tick() {
@@ -847,6 +858,11 @@ final class GameplayTestController: ObservableObject {
                 materials: cruiserBrakeLampMaterials
             )
             speedKmh = absoluteSpeedKmh
+            cruiserAudio.update(
+                speedKmh: absoluteSpeedKmh,
+                throttle: inputGas,
+                braking: isServiceBraking
+            )
 
             updateVehicleCamera(smoothing: 0.12)
         } else {
