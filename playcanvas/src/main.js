@@ -53,7 +53,15 @@ const MAT = {
   headlamp: material("Headlamp", 0.95, 0.86, 0.58),
   water: material("Lagos lagoon", 0.035, 0.20, 0.29, 0.18, 0.2),
   sign: material("Marina sign", 0.035, 0.12, 0.13),
-  gold: material("Checkpoint gold", 0.92, 0.58, 0.12, 0.28, 0.3)
+  gold: material("Checkpoint gold", 0.92, 0.58, 0.12, 0.28, 0.3),
+  suit: material("Karo tailored charcoal suit", 0.24, 0.27, 0.29, 0.78),
+  shirtWhite: material("Karo ivory dress shirt", 0.82, 0.82, 0.77, 0.7),
+  tie: material("Karo deep burgundy tie", 0.22, 0.035, 0.045, 0.55),
+  tileDark: material("Lobby charcoal stone tile", 0.19, 0.20, 0.20, 0.78),
+  tileLight: material("Lobby pale limestone tile", 0.62, 0.60, 0.55, 0.82),
+  bronze: material("Entrance brushed bronze", 0.34, 0.22, 0.11, 0.28, 0.72),
+  hedge: material("Trimmed tropical hedge", 0.10, 0.22, 0.11, 0.95),
+  bollard: material("Brushed stone security bollard", 0.29, 0.28, 0.24, 0.35, 0.35),
 };
 
 function addShape(parent, name, type, mat, pos, scale, angles = [0, 0, 0]) {
@@ -315,11 +323,50 @@ for (const side of [-1, 1]) {
   addBox(danfo, "Danfo passenger step", MAT.silver, [side * 1.12, 0.48, -0.45], [0.18, 0.09, 1.18]);
   addBox(danfo, "Danfo side mirror", MAT.dark, [side * 1.16, 1.82, 1.72], [0.16, 0.13, 0.22]);
 }
+
+// Modern Lagos Island office entrance: stone forecourt, bronze-framed glass lobby,
+// security bollards and clipped tropical planters based on the user's visual reference.
+const lobby = new pc.Entity("Marina modern glass lobby");
+app.root.addChild(lobby);
+lobby.setPosition(-17.5, 0, -13.5);
+addBox(lobby, "Lobby limestone entrance surround", MAT.white, [0, 3.1, 0], [0.55, 6.2, 15.5]);
+addBox(lobby, "Lobby recessed dark portal", MAT.dark, [0.31, 2.45, 0], [0.18, 4.9, 7.6]);
+addBox(lobby, "Lobby left glass door", MAT.glass, [0.43, 2.42, -1.72], [0.09, 4.55, 3.28]);
+addBox(lobby, "Lobby right glass door", MAT.glass, [0.43, 2.42, 1.72], [0.09, 4.55, 3.28]);
+addBox(lobby, "Lobby bronze centre stile", MAT.bronze, [0.52, 2.42, 0], [0.08, 4.62, 0.10]);
+for (const z of [-3.55, -1.78, 0, 1.78, 3.55]) {
+  addBox(lobby, "Lobby bronze mullion", MAT.bronze, [0.51, 2.42, z], [0.07, 4.62, 0.055]);
+}
+addBox(lobby, "Lobby canopy", MAT.dark, [0.92, 5.15, 0], [1.9, 0.22, 8.2]);
+addBox(lobby, "Lobby canopy bronze edge", MAT.bronze, [1.88, 5.12, 0], [0.07, 0.16, 8.25]);
+addBox(lobby, "Lobby fascia sign", MAT.sign, [0.42, 5.72, 0], [0.16, 0.42, 5.4]);
+
+const forecourt = new pc.Entity("Limestone and brick forecourt");
+app.root.addChild(forecourt);
+forecourt.setPosition(-13.25, 0, -13.5);
+addBox(forecourt, "Pale limestone forecourt", MAT.tileLight, [0, 0.045, 0], [5.4, 0.12, 17]);
+for (let z = -7.5; z <= 7.5; z += 2.5) {
+  addBox(forecourt, "Dark brick tile band", MAT.tileDark, [0, 0.112, z], [5.25, 0.025, 0.72]);
+  addBox(forecourt, "Pale tile joint", MAT.white, [0, 0.13, z + 0.42], [5.25, 0.018, 0.045]);
+}
+for (const z of [-6.2, -2.1, 2.1, 6.2]) {
+  const post = addCylinder(forecourt, "Stone security bollard", MAT.bollard, [1.85, 0.63, z], [0.32, 0.63, 0.32]);
+  addCylinder(post, "Bollard bronze cap", MAT.bronze, [0, 1, 0], [0.34, 0.06, 0.34]);
+}
+for (const z of [-6.5, 5.6]) {
+  addBox(forecourt, "Raised limestone planter", MAT.tileLight, [2.35, 0.48, z], [1.25, 0.85, 4.1]);
+  addBox(forecourt, "Clipped green hedge", MAT.hedge, [2.35, 1.08, z], [1.05, 0.48, 3.8]);
+}
+
 // Player avatar for the first movement and vehicle-entry test.
 const player = new pc.Entity("Player — Karo test avatar");
 app.root.addChild(player);
-player.setPosition(0, 0, -2.8);
-addBox(player, "Karo torso", MAT.shirt, [0, 1.22, 0], [0.65, 0.82, 0.36]);
+player.setPosition(-8.8, 0, -13.5);
+addBox(player, "Karo tailored suit jacket", MAT.suit, [0, 1.22, 0], [0.68, 0.86, 0.39]);
+addBox(player, "Karo white shirt front", MAT.shirtWhite, [0, 1.28, 0.205], [0.30, 0.66, 0.025]);
+addBox(player, "Karo burgundy tie", MAT.tie, [0, 1.34, 0.228], [0.075, 0.42, 0.025]);
+addBox(player, "Karo suit lapel left", MAT.white, [-0.13, 1.52, 0.205], [0.10, 0.30, 0.035], [0, 0, -14]);
+addBox(player, "Karo suit lapel right", MAT.white, [0.13, 1.52, 0.205], [0.10, 0.30, 0.035], [0, 0, 14]);
 addShape(player, "Karo head", "sphere", MAT.skin, [0, 1.88, 0], [0.34, 0.38, 0.34]);
 const karoLimbs = {};
 for (const side of [-1, 1]) {
@@ -327,7 +374,7 @@ for (const side of [-1, 1]) {
   const armPivot = new pc.Entity("Karo " + sideName + " arm pivot");
   player.addChild(armPivot);
   armPivot.setLocalPosition(side * 0.34, 1.57, 0);
-  addBox(armPivot, "Karo " + sideName + " upper arm", MAT.shirt, [0, -0.25, 0], [0.2, 0.58, 0.22]);
+  addBox(armPivot, "Karo " + sideName + " suit sleeve", MAT.suit, [0, -0.25, 0], [0.22, 0.60, 0.24]);
   const legPivot = new pc.Entity("Karo " + sideName + " leg pivot");
   player.addChild(legPivot);
   legPivot.setLocalPosition(side * 0.18, 0.78, 0);
