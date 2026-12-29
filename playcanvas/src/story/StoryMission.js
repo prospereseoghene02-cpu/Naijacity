@@ -49,9 +49,14 @@ export class StoryMission {
     if (this.dialogueIndex >= this.dialogue.length) {
       this.dialogueIndex = -1;
       this.hideDialogue();
-      this.stage = "drive_to_bridge";
-      this.renderObjective();
-      this.onToast("MISSION STARTED: MARINA FIRST RUN");
+      if (this.dialoguePurpose === "opening") {
+        this.stage = "drive_to_bridge";
+        this.renderObjective();
+        this.onToast("MISSION STARTED: MARINA FIRST RUN");
+      } else {
+        this.onToast("CONVERSATION FINISHED");
+      }
+      this.dialoguePurpose = null;
       return;
     }
     this.showDialogueLine();
@@ -70,9 +75,38 @@ export class StoryMission {
   }
   onEnterVehicle() {
     if (this.stage !== "approach_vehicle" && this.stage !== "enter_vehicle") return;
+    this.dialoguePurpose = "opening";
+    this.dialogue = [
+      { speaker: "KARO", line: "Marina is quiet this evening. We make the handoff, collect our money and get out. No drama." },
+      { speaker: "ZEE", line: "You always say no drama. Last time, Bami and I spent half the night waiting for you." },
+      { speaker: "BAMI", line: "Both of you, relax. The road is already busy. Let's move before the whole Island locks up." },
+      { speaker: "KARO", line: "Fair enough. Stay close on the phone. I'll call when I reach the bridge." }
+    ];
     this.dialogueIndex = 0;
     this.showDialogueLine();
     this.onToast("KARO · ZEE · BAMI");
+  }
+  startCompanionDialogue(name) {
+    if (this.isDialogueOpen() || this.completed) return;
+    const conversations = {
+      ZEE: [
+        { speaker: "ZEE", line: "Karo, before you disappear again, tell me what this Marina job is really about." },
+        { speaker: "KARO", line: "A straightforward collection. I will explain more when we are away from here." },
+        { speaker: "ZEE", line: "You keep saying that. I am holding you to it." }
+      ],
+      BAMI: [
+        { speaker: "BAMI", line: "Karo! You finally showed up. I checked the route — Marina Road is already getting busy." },
+        { speaker: "KARO", line: "Then we should not waste time. Keep your phone close." },
+        { speaker: "BAMI", line: "Always. Just make sure this run is worth the trouble." }
+      ]
+    };
+    const lines = conversations[name];
+    if (!lines) return;
+    this.dialoguePurpose = "companion";
+    this.dialogue = lines;
+    this.dialogueIndex = 0;
+    this.showDialogueLine();
+    this.onToast("TALKING TO " + name);
   }
   updateVehicle(x, z) {
     if (this.isDialogueOpen()) return;
