@@ -32,8 +32,9 @@ enum GidiCruiserFactory {
             width: 2.12,
             height: 0.88,
             length: 4.62,
-            chamferRadius: 0.20
+            chamferRadius: 0.26
         )
+        hullGeometry.chamferSegmentCount = 5
         hullGeometry.firstMaterial = makeMaterial(paint, roughness: 0.31, metalness: 0.62)
 
         let chassis = SCNNode(geometry: hullGeometry)
@@ -44,7 +45,7 @@ enum GidiCruiserFactory {
             type: .dynamic,
             shape: SCNPhysicsShape(geometry: hullGeometry, options: nil)
         )
-        body.mass = 2_620
+        body.mass = GidiCruiserTuning.massKilograms
         body.categoryBitMask = categoryMask
         body.collisionBitMask = ~0
         body.contactTestBitMask = contactTestMask
@@ -77,10 +78,10 @@ enum GidiCruiserFactory {
 
             let wheel = SCNPhysicsVehicleWheel(node: wheelNode)
             wheel.connectionPosition = offset
-            wheel.suspensionRestLength = 0.50
-            wheel.suspensionStiffness = 39
-            wheel.suspensionDamping = 5.1
-            wheel.frictionSlip = 2.38
+            wheel.suspensionRestLength = GidiCruiserTuning.suspensionRestLengthMetres
+            wheel.suspensionStiffness = GidiCruiserTuning.suspensionStiffness
+            wheel.suspensionDamping = GidiCruiserTuning.suspensionDamping
+            wheel.frictionSlip = GidiCruiserTuning.tyreFrictionSlip
             return wheel
         }
 
@@ -672,6 +673,7 @@ enum GidiCruiserFactory {
         tyre.name = "Gidi Cruiser all-terrain tyre"
         tyre.eulerAngles.y = .pi / 2
         wheel.addChildNode(tyre)
+        buildTreadBlocks(on: wheel)
 
         let sidewallRing = SCNTorus(ringRadius: 0.355, pipeRadius: 0.018)
         sidewallRing.firstMaterial = makeMaterial(UIColor(white: 0.10, alpha: 1), roughness: 0.80)
@@ -686,11 +688,52 @@ enum GidiCruiserFactory {
         rim.eulerAngles.z = .pi / 2
         wheel.addChildNode(rim)
 
+        let brakeDiscGeometry = SCNCylinder(radius: 0.235, height: 0.035)
+        brakeDiscGeometry.firstMaterial = makeMaterial(
+            UIColor(red: 0.28, green: 0.29, blue: 0.30, alpha: 1),
+            roughness: 0.42,
+            metalness: 0.78
+        )
+        let brakeDisc = SCNNode(geometry: brakeDiscGeometry)
+        brakeDisc.name = "Gidi Cruiser ventilated brake disc"
+        brakeDisc.eulerAngles.z = .pi / 2
+        wheel.addChildNode(brakeDisc)
+
+        let caliperGeometry = SCNBox(width: 0.11, height: 0.22, length: 0.13, chamferRadius: 0.035)
+        caliperGeometry.firstMaterial = makeMaterial(
+            UIColor(red: 0.48, green: 0.08, blue: 0.06, alpha: 1),
+            roughness: 0.48,
+            metalness: 0.32
+        )
+        let caliper = SCNNode(geometry: caliperGeometry)
+        caliper.name = "Gidi Cruiser red brake caliper"
+        caliper.position = SCNVector3(0, 0.18, 0.08)
+        wheel.addChildNode(caliper)
+
         let hubGeometry = SCNCylinder(radius: 0.105, height: 0.09)
         hubGeometry.firstMaterial = makeMaterial(warmMetal, roughness: 0.25, metalness: 0.85)
         let hub = SCNNode(geometry: hubGeometry)
         hub.eulerAngles.z = .pi / 2
         wheel.addChildNode(hub)
+
+        // Five visible wheel bolts and machined spoke detail.
+        for boltIndex in 0..<5 {
+            let angle = Float(boltIndex) * (2 * Float.pi / 5)
+            let boltGeometry = SCNCylinder(radius: 0.022, height: 0.025)
+            boltGeometry.firstMaterial = makeMaterial(
+                UIColor(white: 0.78, alpha: 1),
+                roughness: 0.24,
+                metalness: 0.92
+            )
+            let bolt = SCNNode(geometry: boltGeometry)
+            bolt.eulerAngles.z = .pi / 2
+            bolt.position = SCNVector3(
+                0.052,
+                cos(angle) * 0.145,
+                sin(angle) * 0.145
+            )
+            wheel.addChildNode(bolt)
+        }
 
         for spokeIndex in 0..<5 {
             let spokeGeometry = SCNBox(width: 0.045, height: 0.055, length: 0.31, chamferRadius: 0.018)
@@ -707,6 +750,32 @@ enum GidiCruiserFactory {
         }
 
         return wheel
+    }
+
+    private static func buildTreadBlocks(on wheel: SCNNode) {
+        let treadMaterial = makeMaterial(
+            UIColor(white: 0.075, alpha: 1),
+            roughness: 0.98
+        )
+        for blockIndex in 0..<16 {
+            let angle = Float(blockIndex) * (2 * Float.pi / 16)
+            let blockGeometry = SCNBox(
+                width: 0.20,
+                height: 0.045,
+                length: 0.105,
+                chamferRadius: 0.012
+            )
+            blockGeometry.firstMaterial = treadMaterial
+            let block = SCNNode(geometry: blockGeometry)
+            block.name = "Gidi Cruiser tyre tread block"
+            block.position = SCNVector3(
+                0,
+                cos(angle) * 0.465,
+                sin(angle) * 0.465
+            )
+            block.eulerAngles.x = angle
+            wheel.addChildNode(block)
+        }
     }
 
     // MARK: - Geometry helpers
