@@ -36,7 +36,10 @@ export class TrafficVehicleSystem {
       yellow: make("Traffic danfo yellow", new pc.Color(0.94, 0.61, 0.045)),
       glass: make("Traffic glass", new pc.Color(0.08, 0.18, 0.23), 0.12),
       tyre: make("Traffic tyre", new pc.Color(0.018, 0.02, 0.024)),
-      lamp: make("Traffic lamp", new pc.Color(0.9, 0.78, 0.48))
+      lamp: make("Traffic lamp", new pc.Color(0.98, 0.88, 0.62)),
+      tail: make("Traffic tail lamp", new pc.Color(0.72, 0.025, 0.018)),
+      chrome: make("Traffic bright alloy", new pc.Color(0.62, 0.68, 0.72), 0.72),
+      trim: make("Traffic dark trim", new pc.Color(0.025, 0.032, 0.04), 0.22)
     };
   }
 
@@ -53,31 +56,75 @@ export class TrafficVehicleSystem {
   makeVehicle(kind, color, lane, distance, speedFactor = 0.72) {
     const root = new pc.Entity(kind === "danfo" ? "Moving Lagos danfo" : "Moving Lagos car");
     this.root.addChild(root);
-    const bodyMat = kind === "danfo" ? this.materials.yellow : color;
-    const length = kind === "danfo" ? 4.3 : 3.8;
-    const width = kind === "danfo" ? 1.85 : 1.78;
-    const height = kind === "danfo" ? 1.45 : 0.78;
-    this.addBox(root, "Traffic body", bodyMat, [0, 0.82, 0], [width, height, length]);
-    this.addBox(root, "Traffic cabin", kind === "danfo" ? bodyMat : this.materials.glass,
-      [0, kind === "danfo" ? 1.72 : 1.48, -0.25],
-      [width * 0.88, kind === "danfo" ? 0.65 : 0.7, length * 0.52]);
-    this.addBox(root, "Traffic windscreen", this.materials.glass,
-      [0, 1.25, length * 0.5 + 0.012], [width * 0.78, 0.48, 0.045]);
-    this.addBox(root, "Traffic front bumper", this.materials.dark,
-      [0, 0.42, length * 0.5], [width, 0.16, 0.12]);
-    this.addBox(root, "Traffic rear bumper", this.materials.dark,
-      [0, 0.42, -length * 0.5], [width, 0.16, 0.12]);
-    for (const x of [-width * 0.52, width * 0.52]) {
+    const isBus = kind === "danfo";
+    const bodyMat = isBus ? this.materials.yellow : color;
+    const length = isBus ? 4.55 : 4.05;
+    const width = isBus ? 1.9 : 1.86;
+    const bodyHeight = isBus ? 1.42 : 0.82;
+    const cabinY = isBus ? 1.78 : 1.53;
+    const cabinLength = isBus ? 2.72 : 2.18;
+
+    this.addBox(root, "Lower chassis", this.materials.trim, [0, 0.55, 0], [width * 0.94, 0.25, length * 0.9]);
+    this.addBox(root, "Sculpted vehicle body", bodyMat, [0, 0.91, 0], [width, bodyHeight, length]);
+    this.addBox(root, "Cabin glazing", this.materials.glass,
+      [0, cabinY, -0.24], [width * 0.84, isBus ? 0.7 : 0.68, cabinLength]);
+    this.addBox(root, "Front windscreen", this.materials.glass,
+      [0, isBus ? 1.35 : 1.27, length * 0.5 + 0.018],
+      [width * 0.77, isBus ? 0.56 : 0.48, 0.045]);
+    this.addBox(root, "Rear glass", this.materials.glass,
+      [0, isBus ? 1.32 : 1.24, -length * 0.5 - 0.018],
+      [width * 0.72, 0.42, 0.045]);
+    this.addBox(root, "Front bumper", this.materials.chrome,
+      [0, 0.43, length * 0.5], [width * 0.98, 0.17, 0.14]);
+    this.addBox(root, "Rear bumper", this.materials.chrome,
+      [0, 0.43, -length * 0.5], [width * 0.98, 0.17, 0.14]);
+    this.addBox(root, "Front grille", this.materials.trim,
+      [0, 0.91, length * 0.5 + 0.025], [width * 0.42, 0.27, 0.05]);
+    for (let i = 0; i < 4; i++) {
+      this.addBox(root, "Grille chrome bar", this.materials.chrome,
+        [0, 0.82 + i * 0.06, length * 0.5 + 0.055], [width * 0.38, 0.018, 0.025]);
+    }
+    for (const x of [-width * 0.34, width * 0.34]) {
+      this.addBox(root, "Front headlamp", this.materials.lamp,
+        [x, 1.13, length * 0.5 + 0.035], [0.31, 0.17, 0.055]);
+      this.addBox(root, "Rear tail lamp", this.materials.tail,
+        [x * 1.2, 1.08, -length * 0.5 - 0.035], [0.19, 0.3, 0.055]);
+    }
+    // Visible pillars and side belt trim give the cabin a less toy-like silhouette.
+    for (const side of [-1, 1]) {
+      this.addBox(root, "Side window belt trim", this.materials.chrome,
+        [side * (width * 0.49), isBus ? 1.34 : 1.25, -0.2], [0.055, 0.065, cabinLength * 0.98]);
+      for (const z of [-cabinLength * 0.43, 0, cabinLength * 0.43]) {
+        this.addBox(root, "Cabin window pillar", this.materials.trim,
+          [side * (width * 0.435), cabinY, z - 0.24], [0.065, isBus ? 0.75 : 0.72, 0.075]);
+      }
+      this.addBox(root, "Side mirror", bodyMat,
+        [side * (width * 0.58), 1.45, length * 0.22], [0.18, 0.14, 0.22]);
       for (const z of [-length * 0.31, length * 0.31]) {
-        const wheel = new pc.Entity("Traffic wheel");
+        const wheel = new pc.Entity("Traffic tyre");
         wheel.addComponent("render", { type: "cylinder", castShadows: false });
         wheel.render.material = this.materials.tyre;
         root.addChild(wheel);
-        wheel.setLocalPosition(x, 0.43, z);
-        wheel.setLocalScale(0.42, 0.34, 0.42);
+        wheel.setLocalPosition(side * width * 0.52, 0.43, z);
+        wheel.setLocalScale(0.45, 0.34, 0.45);
         wheel.setLocalEulerAngles(0, 0, 90);
+        const hub = new pc.Entity("Alloy wheel hub");
+        hub.addComponent("render", { type: "cylinder", castShadows: false });
+        hub.render.material = this.materials.chrome;
+        wheel.addChild(hub);
+        hub.setLocalScale(0.62, 1.035, 0.62);
       }
     }
+    if (isBus) {
+      this.addBox(root, "Danfo destination board", this.materials.trim,
+        [0, 2.19, 0.1], [width * 0.68, 0.19, 0.08]);
+      this.addBox(root, "Danfo roof cap", bodyMat,
+        [0, 2.28, -0.2], [width * 0.88, 0.12, cabinLength * 0.82]);
+    } else {
+      this.addBox(root, "Car roof panel", bodyMat,
+        [0, 1.91, -0.24], [width * 0.78, 0.12, cabinLength * 0.78]);
+    }
+
     this.vehicles.push({ root, lane, distance, speedFactor, length, kind });
     this.placeVehicle(this.vehicles[this.vehicles.length - 1]);
   }
