@@ -112,7 +112,7 @@ enum GidiCruiserFactory {
             ? UIColor(red: 1.0, green: 0.82, blue: 0.52, alpha: 1)
             : UIColor.black
         materials.forEach { $0.emission.contents = glow }
-        lights.forEach { $0.isEnabled = enabled }
+        lights.forEach { $0.intensity = enabled ? 850 : 0 }
     }
 
     private static func buildHeadlampSpots(on chassis: SCNNode) -> [SCNLight] {
@@ -121,7 +121,7 @@ enum GidiCruiserFactory {
             light.name = "Gidi Cruiser low-beam spotlight"
             light.type = .spot
             light.color = UIColor(red: 1.0, green: 0.84, blue: 0.65, alpha: 1)
-            light.intensity = 850
+            light.intensity = 0
             light.spotInnerAngle = 16
             light.spotOuterAngle = 34
             light.spotFalloffExponent = 2.2
@@ -130,7 +130,6 @@ enum GidiCruiserFactory {
             light.zNear = 0.05
             light.zFar = 48
             light.castsShadow = false
-            light.isEnabled = false
 
             let lampNode = SCNNode()
             lampNode.name = "Gidi Cruiser low-beam light node"
