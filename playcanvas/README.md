@@ -133,3 +133,11 @@ This source change is committed but not yet browser-tested or validated on a phy
 - They are still low-detail placeholder geometry: no facial animation, locomotion, pathfinding, voice audio, interaction prompts or companion-follow behaviour yet.
 - Browser entry cache version: `main.js?v=25`.
 - Not yet verified in a browser or on a physical device.
+
+
+## Companion interaction pass (v26)
+- Added a contextual on-foot TALK button that appears when Karo is close to Zee or Bami.
+- Zee and Bami each have a short, separate conversation sequence using the existing dialogue panel.
+- Finishing a companion conversation returns to free movement without advancing or replacing the main Marina mission stage.
+- The talk control is hidden while driving or while another dialogue is active; the existing vehicle enter/exit control remains separate.
+- This pass uses the existing procedural companion blockouts. It does not yet add companion movement, follow behaviour, voice acting, facial animation, or final character models.
