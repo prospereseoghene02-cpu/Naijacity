@@ -364,6 +364,7 @@ for (const z of [-6.5, 5.6]) {
 const player = new pc.Entity("Player — Karo story character");
 app.root.addChild(player);
 player.setPosition(-8.8, 0, -13.5);
+player.setLocalScale(1.08, 1.08, 1.08);
 const karoNeck = material("Karo neck", 0.40, 0.21, 0.13);
 const karoFaceDetail = material("Karo facial detail", 0.075, 0.045, 0.035);
 const karoShoeLeather = material("Karo polished black leather", 0.025, 0.028, 0.032, 0.24, 0.08);
@@ -573,6 +574,15 @@ movePad.addEventListener("lostpointercapture", resetJoystick);
 function key(name) { return keys.has(name); }
 function smoothToward(value, target, amount) { return value + (target - value) * Math.min(1, amount); }
 
+function isWalkableAt(x, z) {
+  // Keep on the Marina boulevard, its pavements, the glass-lobby forecourt,
+  // or an actual bridge/ramp deck. The surrounding green terrain is not walkable.
+  const onMarinaStreet = x >= -12.95 && x <= 12.95 && z >= -48 && z <= 114;
+  const onLobbyForecourt = x >= -16.25 && x <= -10.15 && z >= -22.2 && z <= -4.8;
+  const onBridgeDeck = lagosBridges.getSurfaceHeightAt(x, z) !== null;
+  return onMarinaStreet || onLobbyForecourt || onBridgeDeck;
+}
+
 function updateWalk(dt) {
   let x = joystickX + (key("KeyD") || key("ArrowRight") ? 1 : 0) - (key("KeyA") || key("ArrowLeft") ? 1 : 0);
   let z = joystickY + (key("KeyW") || key("ArrowUp") ? 1 : 0) - (key("KeyS") || key("ArrowDown") ? 1 : 0);
@@ -581,10 +591,12 @@ function updateWalk(dt) {
   if (length > 0.08) {
     const speed = 6.2;
     karoMoveAmount = Math.min(1, length);
-    playerX += x * speed * dt;
-    playerZ += z * speed * dt;
-    playerX = Math.max(-90, Math.min(90, playerX));
-    playerZ = Math.max(-50, Math.min(180, playerZ));
+    const nextX = playerX + x * speed * dt;
+    const nextZ = playerZ + z * speed * dt;
+    // Resolve each axis independently so the player can slide along curbs
+    // instead of becoming stuck when one side of the street is blocked.
+    if (isWalkableAt(nextX, playerZ)) playerX = nextX;
+    if (isWalkableAt(playerX, nextZ)) playerZ = nextZ;
     playerYaw = Math.atan2(x, z);
     const walkSurface = lagosBridges.getSurfaceHeightAt(playerX, playerZ);
     player.setPosition(playerX, walkSurface === null ? 0 : walkSurface, playerZ);
@@ -646,8 +658,8 @@ function updateCamera(dt = 1 / 60) {
   const yaw = driving ? carYaw : playerYaw;
   // Shoulder-follow framing keeps the character readable while revealing more
   // of the street and architecture, with damped motion instead of hard snapping.
-  const distance = driving ? 10.8 : 6.9;
-  const height = driving ? 4.8 : 3.65;
+  const distance = driving ? 10.8 : 5.6;
+  const height = driving ? 4.8 : 3.0;
   const shoulder = driving ? 0 : 0.72;
   const tx = target.x - Math.sin(yaw) * distance + Math.cos(yaw) * shoulder;
   const tz = target.z - Math.cos(yaw) * distance - Math.sin(yaw) * shoulder;
@@ -660,7 +672,7 @@ function updateCamera(dt = 1 / 60) {
     const blend = 1 - Math.exp(-Math.max(0, dt) * 6.5);
     camera.setPosition(current.lerp(current, desired, blend));
   }
-  camera.lookAt(target.x, target.y + (driving ? 1.45 : 1.25), target.z + (driving ? 1.1 : 0.25));
+  camera.lookAt(target.x, target.y + (driving ? 1.45 : 1.38), target.z + (driving ? 1.1 : 0.25));
 }
 
 let speedTimer = 0;
