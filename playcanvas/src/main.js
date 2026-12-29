@@ -4,6 +4,7 @@ import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=5";
 import { stepVehicleDynamics, GIDI_CRUISER_PROFILE } from "./vehicles/VehicleDynamics.js?v=3";
 import { getMobileQualityProfile } from "./config/MobileQuality.js?v=1";
 import { stepWheelSuspension } from "./vehicles/VehicleSuspension.js?v=1";
+import { StoryMission } from "./story/StoryMission.js?v=1";
 
 const canvas = document.getElementById("application-canvas");
 const app = new pc.Application(canvas);
@@ -452,14 +453,14 @@ let playerZ = -13.5;
 let joystickX = 0;
 let joystickY = 0;
 let joystickPointer = null;
-let reachedMarina = false;
-let reachedBridgeExit = false;
+
 const active = { left: false, right: false, gas: false, brake: false };
 const keys = new Set();
 
 const modeText = document.getElementById("modeText");
 const speedText = document.getElementById("speedText");
 const objective = document.getElementById("objective");
+const walletText = document.getElementById("walletText");
 const hintText = document.getElementById("hintText");
 const enterBtn = document.getElementById("enterBtn");
 const driveControls = document.getElementById("driveControls");
@@ -472,6 +473,8 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
 }
+
+const storyMission = new StoryMission({ objectiveElement: objective, walletElement: walletText, onToast: showToast });
 
 window.addEventListener("keydown", (event) => {
   keys.add(event.code);
@@ -505,7 +508,7 @@ function toggleVehicle() {
     player.enabled = false;
     carSpeed = 0;
     setDriveControlsVisible(true);
-    objective.textContent = "Drive along Marina Road, take the rising access ramp and cross the Lekki–Ikoyi Link Bridge.";
+    storyMission.onEnterVehicle();
     showToast("GIDI CRUISER READY");
   } else {
     driving = false;
@@ -517,7 +520,7 @@ function toggleVehicle() {
     player.enabled = true;
     carSpeed = 0;
     setDriveControlsVisible(false);
-    objective.textContent = "Walk around Lagos Island or get back into your Gidi Cruiser.";
+
     showToast("YOU LEFT THE VEHICLE");
   }
 }
@@ -620,9 +623,7 @@ function updateWalk(dt) {
   karoLimbs.rightLeg.setLocalEulerAngles(gait, 0, 0);
   const dist = Math.hypot(playerX - car.getPosition().x, playerZ - car.getPosition().z);
   enterBtn.style.opacity = dist < 7.5 ? "1" : "0.55";
-  if (dist < 7.5 && objective.textContent.indexOf("Walk to your") === 0) {
-    objective.textContent = "You are beside your Gidi Cruiser. Tap ENTER GIDI CRUISER.";
-  }
+  storyMission.updateOnFoot(playerX, playerZ, car.getPosition());
 }
 
 function updateDrive(dt) {
@@ -663,17 +664,8 @@ function updateDrive(dt) {
     item.wheel.setLocalEulerAngles(spinDegrees, steeringDegrees, 90);
   }
   speedText.textContent = String(Math.round(Math.abs(carSpeed) * 3.6));
-  if (!reachedMarina && car.getPosition().z > 72) {
-    reachedMarina = true;
-    objective.textContent = "You are crossing the Lekki–Ikoyi Link Bridge. Follow the curve towards the far shore.";
-    showToast("LEKKI–IKOYI BRIDGE CROSSING");
-  }
   const carPosition = car.getPosition();
-  if (!reachedBridgeExit && Math.hypot(carPosition.x - 72, carPosition.z - 101) < 12) {
-    reachedBridgeExit = true;
-    objective.textContent = "Bridge crossing complete. Explore the waterfront or head back towards Marina.";
-    showToast("LEKKI–IKOYI CROSSING COMPLETE");
-  }
+  storyMission.updateVehicle(carPosition.x, carPosition.z);
 }
 
 let cameraReady = false;
