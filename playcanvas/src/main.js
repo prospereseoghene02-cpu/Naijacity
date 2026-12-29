@@ -435,19 +435,29 @@ function buildCompanion(root, shirtMat, style) {
   addBox(root, style + " shirt", shirtMat, [0, 1.18, 0], [0.68, 0.78, 0.38]);
   addShape(root, style + " head", "sphere", MAT.skin, [0, 1.82, 0], [0.28, 0.34, 0.27]);
   addShape(root, style + " hair", "sphere", MAT.dark, [0, 2.02, -0.025], [0.29, 0.16, 0.28]);
+  const limbs = {};
   for (const side of [-1, 1]) {
-    addBox(root, style + " sleeve", shirtMat, [side * 0.40, 1.25, 0], [0.20, 0.62, 0.23], [0, 0, side * -9]);
-    addShape(root, style + " hand", "sphere", MAT.skin, [side * 0.42, 0.91, 0.015], [0.10, 0.13, 0.10]);
-    addBox(root, style + " trousers", companionTrousers, [side * 0.17, 0.48, 0], [0.22, 0.72, 0.25]);
-    addBox(root, style + " shoes", companionShoes, [side * 0.17, 0.08, 0.10], [0.25, 0.14, 0.38]);
+    const arm = new pc.Entity(style + " arm pivot");
+    root.addChild(arm);
+    arm.setLocalPosition(side * 0.36, 1.53, 0);
+    addBox(arm, style + " sleeve", shirtMat, [0, -0.25, 0], [0.20, 0.62, 0.23], [0, 0, side * -9]);
+    addShape(arm, style + " hand", "sphere", MAT.skin, [0, -0.62, 0.015], [0.10, 0.13, 0.10]);
+    const leg = new pc.Entity(style + " leg pivot");
+    root.addChild(leg);
+    leg.setLocalPosition(side * 0.17, 0.82, 0);
+    addBox(leg, style + " trousers", companionTrousers, [0, -0.25, 0], [0.22, 0.72, 0.25]);
+    addBox(leg, style + " shoes", companionShoes, [0, -0.70, 0.10], [0.25, 0.14, 0.38]);
+    limbs[side < 0 ? "leftArm" : "rightArm"] = arm;
+    limbs[side < 0 ? "leftLeg" : "rightLeg"] = leg;
   }
+  return limbs;
 }
-buildCompanion(zeeRig, zeeJacket, "Zee");
+const zeeLimbs = buildCompanion(zeeRig, zeeJacket, "Zee");
 
 const bamiRig = new pc.Entity("Bami — story companion");
 app.root.addChild(bamiRig);
 bamiRig.setPosition(-11.65, 0, -17.0);
-buildCompanion(bamiRig, bamiTop, "Bami");
+const bamiLimbs = buildCompanion(bamiRig, bamiTop, "Bami");
 \n// Golden arrival marker on Marina Road.
 const marker = new pc.Entity("Marina checkpoint");
 app.root.addChild(marker);
@@ -522,6 +532,38 @@ talkBtn.addEventListener("click", () => {
     talkBtn.hidden = true;
   }
 });
+let companionWalkPhase = 0;
+function updateCompanions(dt) {
+  if (!storyMission.companionsFollowing || driving) return;
+  companionWalkPhase += dt * 7.2;
+  const followers = [
+    { rig: zeeRig, limbs: zeeLimbs, trailing: -2.4, lateral: -1.45, phase: 0 },
+    { rig: bamiRig, limbs: bamiLimbs, trailing: -3.2, lateral: 1.45, phase: Math.PI * 0.75 }
+  ];
+  for (const follower of followers) {
+    const desiredX = playerX + Math.cos(playerYaw) * follower.lateral + Math.sin(playerYaw) * follower.trailing;
+    const desiredZ = playerZ - Math.sin(playerYaw) * follower.lateral + Math.cos(playerYaw) * follower.trailing;
+    const position = follower.rig.getPosition();
+    const dx = desiredX - position.x;
+    const dz = desiredZ - position.z;
+    const distance = Math.hypot(dx, dz);
+    const moving = distance > 1.05;
+    if (moving) {
+      const step = Math.min(distance, 4.5 * dt);
+      const nextX = position.x + (dx / distance) * step;
+      const nextZ = position.z + (dz / distance) * step;
+      if (isWalkableAt(nextX, position.z)) position.x = nextX;
+      if (isWalkableAt(position.x, nextZ)) position.z = nextZ;
+      follower.rig.setPosition(position.x, lagosBridges.getSurfaceHeightAt(position.x, position.z) ?? 0, position.z);
+      follower.rig.setEulerAngles(0, Math.atan2(dx, dz) * 180 / Math.PI, 0);
+    }
+    const gait = moving ? Math.sin(companionWalkPhase + follower.phase) * 25 : 0;
+    follower.limbs.leftArm.setLocalEulerAngles(-gait * 0.72, 0, 0);
+    follower.limbs.rightArm.setLocalEulerAngles(gait * 0.72, 0, 0);
+    follower.limbs.leftLeg.setLocalEulerAngles(gait, 0, 0);
+    follower.limbs.rightLeg.setLocalEulerAngles(-gait, 0, 0);
+  }
+}
 function updateCompanionPrompt() {
   if (driving || storyMission.isDialogueOpen()) {
     nearbyCompanion = null;
@@ -689,6 +731,7 @@ function updateWalk(dt) {
   enterBtn.style.opacity = dist < 7.5 ? "1" : "0.55";
   storyMission.updateOnFoot(playerX, playerZ, car.getPosition());
   updateCompanionPrompt();
+  updateCompanions(dt);
 }
 
 function updateDrive(dt) {
