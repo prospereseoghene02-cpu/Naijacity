@@ -468,11 +468,48 @@ enum GidiCruiserFactory {
 
     private static func buildSideDetails(on chassis: SCNNode) {
         for side: Float in [-1, 1] {
+            // Separate, softly chamfered door skins create a clearer SUV side profile
+            // over the simple physics hull without increasing collision complexity.
+            for (doorZ, doorLength): (Float, Float) in [(-0.49, 0.98), (0.55, 0.78)] {
+                _ = addBox(
+                    "Gidi Cruiser sculpted side door skin",
+                    size: SCNVector3(0.085, 0.54, doorLength),
+                    position: SCNVector3(side * 1.065, 0.025, doorZ),
+                    color: paint,
+                    roughness: 0.27,
+                    metalness: 0.66,
+                    parent: chassis,
+                    chamfer: 0.085
+                )
+            }
+
+            // A narrow dark door gap keeps the two side doors visually distinct.
+            _ = addBox(
+                "Gidi Cruiser front rear door shut line",
+                size: SCNVector3(0.014, 0.46, 0.018),
+                position: SCNVector3(side * 1.116, 0.025, 0.045),
+                color: UIColor(white: 0.012, alpha: 1),
+                roughness: 0.92,
+                parent: chassis,
+                chamfer: 0.006
+            )
+
+            // Subtle body-side character line catches highlights without a bright chrome stripe.
+            _ = addBox(
+                "Gidi Cruiser side shoulder crease",
+                size: SCNVector3(0.014, 0.018, 2.12),
+                position: SCNVector3(side * 1.116, 0.245, 0.02),
+                color: UIColor(red: 0.18, green: 0.20, blue: 0.23, alpha: 1),
+                roughness: 0.34,
+                metalness: 0.48,
+                parent: chassis,
+                chamfer: 0.006
+            )
             for doorZ: Float in [-0.58, 0.56] {
                 _ = addBox(
                     "Gidi Cruiser recessed door handle",
                     size: SCNVector3(0.035, 0.055, 0.24),
-                    position: SCNVector3(side * 1.035, 0.49, doorZ),
+                    position: SCNVector3(side * 1.12, 0.49, doorZ),
                     color: warmMetal,
                     roughness: 0.27,
                     metalness: 0.78,
