@@ -12,6 +12,7 @@ struct GidiCruiserAssembly {
     let physicsVehicle: SCNPhysicsVehicle
     let headlampMaterials: [SCNMaterial]
     let brakeLampMaterials: [SCNMaterial]
+    let headlampLights: [SCNLight]
 }
 
 enum GidiCruiserFactory {
@@ -63,6 +64,7 @@ enum GidiCruiserFactory {
         buildSideDetails(on: chassis)
         buildInterior(on: chassis)
         buildRoofEquipment(on: chassis)
+        let headlampLights = buildHeadlampSpots(on: chassis)
 
         let wheelOffsets: [SCNVector3] = [
             SCNVector3(-1.02, -0.36, -1.48),
@@ -96,15 +98,47 @@ enum GidiCruiserFactory {
                 .compactMap { $0.geometry?.firstMaterial },
             brakeLampMaterials: chassis.childNodes
                 .filter { $0.name == "Gidi Cruiser brake lamp lens" }
-                .compactMap { $0.geometry?.firstMaterial }
+                .compactMap { $0.geometry?.firstMaterial },
+            headlampLights: headlampLights
         )
     }
 
-    static func setHeadlights(_ enabled: Bool, materials: [SCNMaterial]) {
+    static func setHeadlights(
+        _ enabled: Bool,
+        materials: [SCNMaterial],
+        lights: [SCNLight]
+    ) {
         let glow = enabled
             ? UIColor(red: 1.0, green: 0.82, blue: 0.52, alpha: 1)
             : UIColor.black
         materials.forEach { $0.emission.contents = glow }
+        lights.forEach { $0.isEnabled = enabled }
+    }
+
+    private static func buildHeadlampSpots(on chassis: SCNNode) -> [SCNLight] {
+        [-0.73, 0.73].map { x in
+            let light = SCNLight()
+            light.name = "Gidi Cruiser low-beam spotlight"
+            light.type = .spot
+            light.color = UIColor(red: 1.0, green: 0.84, blue: 0.65, alpha: 1)
+            light.intensity = 850
+            light.spotInnerAngle = 16
+            light.spotOuterAngle = 34
+            light.spotFalloffExponent = 2.2
+            light.attenuationStartDistance = 1.0
+            light.attenuationEndDistance = 42
+            light.zNear = 0.05
+            light.zFar = 48
+            light.castsShadow = false
+            light.isEnabled = false
+
+            let lampNode = SCNNode()
+            lampNode.name = "Gidi Cruiser low-beam light node"
+            lampNode.position = SCNVector3(Float(x), 0.30, -2.38)
+            lampNode.light = light
+            chassis.addChildNode(lampNode)
+            return light
+        }
     }
 
     static func setBrakeLights(_ braking: Bool, materials: [SCNMaterial]) {
