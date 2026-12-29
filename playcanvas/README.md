@@ -105,3 +105,13 @@ The source is committed but still requires browser testing and a fresh physical-
 
 This source change is committed but not yet browser-tested or validated on a physical iPad/iPhone. The next step is a real-device recording over the Marina road and bridge to check wheel movement, body stability and frame rate.
 
+
+
+## Story-mode milestone — Marina First Run (v23)
+
+- Added an original data-driven StoryMission state machine in `src/story/StoryMission.js`.
+- The first playable mission now progresses through approaching the Gidi Cruiser, entering it, driving from Marina onto the Lekki–Ikoyi Link Bridge, and reaching the far-shore checkpoint.
+- Completing the route awards an original Naija City mission reward of ₦25,000 and updates the wallet HUD from ₦150,000 to ₦175,000.
+- Connected mission progression to on-foot proximity and vehicle position in `src/main.js`; refreshed the page cache version to `main.js?v=23`.
+- This is the first mission gameplay loop, not the complete Karo/Zee/Bami story chapter. Dialogue, branching consequences, save/load, character switching, combat, and mission interiors remain future work.
+- Code is committed but has not yet been browser-tested or tested on a physical iPad. The far-shore trigger uses the current gameplay-scale bridge coordinates.
