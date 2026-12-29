@@ -321,40 +321,27 @@ app.root.addChild(player);
 player.setPosition(0, 0, -2.8);
 addBox(player, "Karo torso", MAT.shirt, [0, 1.22, 0], [0.65, 0.82, 0.36]);
 addShape(player, "Karo head", "sphere", MAT.skin, [0, 1.88, 0], [0.34, 0.38, 0.34]);
-addBox(player, "Karo left arm", MAT.shirt, [-0.43, 1.26, 0.02], [0.22, 0.72, 0.24], [0, 0, -9]);
-addBox(player, "Karo right arm", MAT.shirt, [0.43, 1.26, 0.02], [0.22, 0.72, 0.24], [0, 0, 9]);
-addBox(player, "Karo left leg", MAT.trousers, [-0.18, 0.48, 0], [0.23, 0.72, 0.26]);
-addBox(player, "Karo right leg", MAT.trousers, [0.18, 0.48, 0], [0.23, 0.72, 0.26]);
-addBox(player, "Karo left shoe", MAT.dark, [-0.18, 0.09, 0.12], [0.27, 0.16, 0.42]);
-addBox(player, "Karo right shoe", MAT.dark, [0.18, 0.09, 0.12], [0.27, 0.16, 0.42]);
+const karoLimbs = {};
+for (const side of [-1, 1]) {
+  const sideName = side < 0 ? "left" : "right";
+  const armPivot = new pc.Entity("Karo " + sideName + " arm pivot");
+  player.addChild(armPivot);
+  armPivot.setLocalPosition(side * 0.34, 1.57, 0);
+  addBox(armPivot, "Karo " + sideName + " upper arm", MAT.shirt, [0, -0.25, 0], [0.2, 0.58, 0.22]);
+  const legPivot = new pc.Entity("Karo " + sideName + " leg pivot");
+  player.addChild(legPivot);
+  legPivot.setLocalPosition(side * 0.18, 0.78, 0);
+  addBox(legPivot, "Karo " + sideName + " trouser leg", MAT.trousers, [0, -0.25, 0], [0.23, 0.58, 0.25]);
+  addBox(legPivot, "Karo " + sideName + " shoe", MAT.dark, [0, -0.56, 0.12], [0.27, 0.16, 0.42]);
+  karoLimbs[sideName + "Arm"] = armPivot;
+  karoLimbs[sideName + "Leg"] = legPivot;
+}
 addShape(player, "Karo hair", "sphere", MAT.dark, [0, 2.08, -0.015], [0.34, 0.18, 0.34]);
 
-// Replace the primitive test avatar with a real rigged GLB character.
-// CC0 model: "Casual Character" by Quaternius (Ultimate Modular Men).
-// A local primitive fallback remains visible if the remote model cannot load.
-const karoAsset = new pc.Asset("Karo Casual Character", "container", {
-  url: "https://screenrove.com/assets/files/quaternius-modular-men/casual-character-modular-men-quaternius.glb"
-});
-app.assets.add(karoAsset);
-karoAsset.once("load", () => {
-  try {
-    const characterModel = karoAsset.resource.instantiateRenderEntity();
-    characterModel.name = "Karo — Quaternius rigged character";
-    characterModel.setLocalPosition(0, 0, 0);
-    characterModel.setLocalScale(1.0, 1.0, 1.0);
-    player.addChild(characterModel);
-    for (const fallbackPart of player.children) {
-      if (fallbackPart !== characterModel) fallbackPart.enabled = false;
-    }
-    showToast("KARO CHARACTER MODEL LOADED");
-  } catch (error) {
-    console.warn("Karo GLB could not be instantiated; keeping the fallback avatar.", error);
-  }
-});
-karoAsset.once("error", (error) => {
-  console.warn("Karo GLB could not be downloaded; keeping the fallback avatar.", error);
-});
-app.assets.load(karoAsset);
+// Keep the locally-built Karo rig active for reliable procedural walk animation.
+// A remote static GLB was loading in a T-pose without an animation controller.
+let karoWalkPhase = 0;
+let karoMoveAmount = 0;
 
 // Golden arrival marker on Marina Road.
 const marker = new pc.Entity("Marina checkpoint");
@@ -526,6 +513,7 @@ function updateWalk(dt) {
   if (length > 1) { x /= length; z /= length; }
   if (length > 0.08) {
     const speed = 6.2;
+    karoMoveAmount = Math.min(1, length);
     playerX += x * speed * dt;
     playerZ += z * speed * dt;
     playerX = Math.max(-90, Math.min(90, playerX));
@@ -535,6 +523,13 @@ function updateWalk(dt) {
     player.setPosition(playerX, walkSurface === null ? 0 : walkSurface, playerZ);
     player.setEulerAngles(0, playerYaw * 180 / Math.PI, 0);
   }
+  if (length <= 0.08) karoMoveAmount = 0;
+  karoWalkPhase += dt * (5.8 + karoMoveAmount * 5.2);
+  const gait = Math.sin(karoWalkPhase) * karoMoveAmount * 28;
+  karoLimbs.leftArm.setLocalEulerAngles(gait, 0, 0);
+  karoLimbs.rightArm.setLocalEulerAngles(-gait, 0, 0);
+  karoLimbs.leftLeg.setLocalEulerAngles(-gait, 0, 0);
+  karoLimbs.rightLeg.setLocalEulerAngles(gait, 0, 0);
   const dist = Math.hypot(playerX - car.getPosition().x, playerZ - car.getPosition().z);
   enterBtn.style.opacity = dist < 7.5 ? "1" : "0.55";
   if (dist < 7.5 && objective.textContent.indexOf("Walk to your") === 0) {
