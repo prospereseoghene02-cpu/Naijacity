@@ -10,7 +10,7 @@ export class TrafficVehicleSystem {
     if (!app || !laneNetwork) throw new Error("TrafficVehicleSystem requires an app and lane network.");
     this.app = app;
     this.network = laneNetwork;
-    this.maxVehicles = Math.max(1, options.maxVehicles || 8);
+    this.maxVehicles = Math.max(1, options.maxVehicles || 12);
     this.vehicles = [];
     this.root = new pc.Entity("Lagos Moving Traffic");
     app.root.addChild(this.root);
@@ -99,7 +99,11 @@ export class TrafficVehicleSystem {
       ["lekki-ikoyi-eastbound", 23, "danfo", this.materials.yellow, 0.55],
       ["third-mainland-mainline", 12, "car", this.materials.red, 0.78],
       ["third-mainland-mainline", 48, "car", this.materials.white, 0.7],
-      ["third-mainland-south-ground-approach", 2, "danfo", this.materials.yellow, 0.52]
+      ["third-mainland-south-ground-approach", 2, "danfo", this.materials.yellow, 0.52],
+      ["marina-westbound", 8, "car", this.materials.blue, 0.66],
+      ["lekki-ikoyi-westbound", 16, "danfo", this.materials.yellow, 0.54],
+      ["third-mainland-return-mainline", 18, "car", this.materials.white, 0.72],
+      ["third-mainland-return-mainline", 66, "danfo", this.materials.yellow, 0.56]
     ];
     for (const [laneId, distance, kind, color, speedFactor] of specs) {
       if (this.vehicles.length >= this.maxVehicles) break;
