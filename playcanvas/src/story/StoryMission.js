@@ -8,6 +8,7 @@ export class StoryMission {
     this.reward = 25000;
     this.stage = "approach_vehicle";
     this.completed = false;
+    this.companionsFollowing = false;
     this.dialogueIndex = -1;
     this.dialogue = [
       { speaker: "KARO", line: "Marina is quiet this evening. We make the handoff, collect our money and get out. No drama." },
@@ -51,8 +52,9 @@ export class StoryMission {
       this.hideDialogue();
       if (this.dialoguePurpose === "opening") {
         this.stage = "drive_to_bridge";
+        this.companionsFollowing = true;
         this.renderObjective();
-        this.onToast("MISSION STARTED: MARINA FIRST RUN");
+        this.onToast("ZEE AND BAMI WILL FOLLOW YOU ON FOOT");
       } else {
         this.onToast("CONVERSATION FINISHED");
       }
@@ -76,6 +78,7 @@ export class StoryMission {
   onEnterVehicle() {
     if (this.stage !== "approach_vehicle" && this.stage !== "enter_vehicle") return;
     this.dialoguePurpose = "opening";
+    this.companionsFollowing = false;
     this.dialogue = [
       { speaker: "KARO", line: "Marina is quiet this evening. We make the handoff, collect our money and get out. No drama." },
       { speaker: "ZEE", line: "You always say no drama. Last time, Bami and I spent half the night waiting for you." },
