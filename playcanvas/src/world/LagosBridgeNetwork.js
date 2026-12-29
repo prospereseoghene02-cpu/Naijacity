@@ -92,7 +92,7 @@ export class LagosBridgeNetwork {
       segmentsPerSpan: 8,
       barriers: false,
       collision: false,
-      roadColor: new pc.Color(0.105, 0.12, 0.14)
+      roadColor: new pc.Color(0.15, 0.17, 0.19)
     });
     approach.root.reparent(this.root);
     approach.build();
@@ -115,7 +115,7 @@ export class LagosBridgeNetwork {
       bankDegrees: 1.5,
       barriers: true,
       collision: false,
-      roadColor: new pc.Color(0.105, 0.12, 0.14),
+      roadColor: new pc.Color(0.15, 0.17, 0.19),
       barrierColor: new pc.Color(0.52, 0.55, 0.55)
     });
     road.root.reparent(this.root);
@@ -246,7 +246,7 @@ export class LagosBridgeNetwork {
       bankDegrees: 0.35,
       barriers: true,
       collision: false,
-      roadColor: new pc.Color(0.11, 0.13, 0.15),
+      roadColor: new pc.Color(0.15, 0.17, 0.19),
       barrierColor: new pc.Color(0.48, 0.50, 0.50)
     });
     mainRoad.root.reparent(this.root);
@@ -292,7 +292,7 @@ export class LagosBridgeNetwork {
         bankDegrees: 2,
         barriers: true,
         collision: false,
-        roadColor: new pc.Color(0.105, 0.12, 0.14),
+        roadColor: new pc.Color(0.15, 0.17, 0.19),
         barrierColor: new pc.Color(0.48, 0.50, 0.50)
       });
       ramp.root.reparent(this.root);
@@ -323,7 +323,7 @@ export class LagosBridgeNetwork {
         segmentsPerSpan: 8,
         barriers: false,
         collision: false,
-        roadColor: new pc.Color(0.105, 0.12, 0.14)
+        roadColor: new pc.Color(0.15, 0.17, 0.19)
       });
       approach.root.reparent(this.root);
       approach.build();
