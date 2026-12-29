@@ -132,7 +132,7 @@
   canvas.addEventListener("webglcontextrestored", () => window.location.reload());
   window.addEventListener("error", event => showStartupError(event.error || event.message));
   window.addEventListener("unhandledrejection", event => showStartupError(event.reason));
-  import("./src/main.js?v=24").catch(error => showStartupError(error));
+  import("./src/main.js?v=25").catch(error => showStartupError(error));
 </script>
 </body>
 </html>
