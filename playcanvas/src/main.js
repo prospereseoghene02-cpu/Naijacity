@@ -100,26 +100,80 @@ sun.setEulerAngles(42, 28, 0);
 app.root.addChild(sun);
 
 function makeBuilding(x, z, width, depth, height, wallMat, name) {
+  // Detailed modular Lagos high-rise facade: recessed glazing, vertical fins,
+  // floor bands, balcony rails and an active street-level frontage.
   const root = new pc.Entity(name);
   app.root.addChild(root);
   root.setPosition(x, 0, z);
-  addBox(root, name + " structure", wallMat, [0, height / 2, 0], [width, height, depth]);
-  const roadFaceX = x < 0 ? width / 2 + 0.035 : -width / 2 - 0.035;
-  const windowMat = MAT.glass;
-  const rows = Math.max(2, Math.floor(height / 3.1));
-  const cols = Math.max(2, Math.floor(depth / 2.8));
-  for (let row = 0; row < rows; row++) {
-    const y = 1.8 + row * 2.8;
-    if (y > height - 0.8) break;
-    for (let col = 0; col < cols; col++) {
-      const zPos = -depth / 2 + 1.25 + col * ((depth - 2.5) / Math.max(1, cols - 1));
-      addBox(root, name + " facade glass", windowMat, [roadFaceX, y, zPos], [0.07, 1.25, 1.05]);
-      if ((row + col) % 4 === 0) {
-        addBox(root, name + " lit window", MAT.glassLit, [roadFaceX + (x < 0 ? 0.045 : -0.045), y, zPos], [0.02, 0.18, 0.62]);
+  addBox(root, name + " main structure", wallMat, [0, height / 2, 0], [width, height, depth]);
+
+  const roadSide = x < 0 ? 1 : -1;
+  const faceX = roadSide * (width / 2 + 0.055);
+  const glassRows = Math.max(3, Math.floor((height - 4) / 3.05));
+  const glassCols = Math.max(3, Math.floor(depth / 2.45));
+  const windowWidth = Math.max(0.9, (depth - 3.2) / glassCols * 0.72);
+
+  // Continuous shadow gaps and floor slabs make the facade read as architecture.
+  for (let floor = 1; floor <= glassRows; floor++) {
+    const y = floor * 3.0;
+    if (y > height - 1.5) break;
+    addBox(root, name + " horizontal floor band", MAT.concrete,
+      [roadSide * (width / 2 + 0.11), y, 0], [0.16, 0.16, depth + 0.15]);
+  }
+
+  for (let row = 0; row < glassRows; row++) {
+    const y = 2.0 + row * 3.0;
+    if (y > height - 1.2) break;
+    for (let col = 0; col < glassCols; col++) {
+      const zz = -depth / 2 + 1.8 + col * ((depth - 3.6) / Math.max(1, glassCols - 1));
+      addBox(root, name + " recessed window", MAT.glass,
+        [faceX, y, zz], [0.075, 1.72, windowWidth]);
+      addBox(root, name + " window mullion", MAT.silver,
+        [faceX + roadSide * 0.055, y, zz], [0.045, 1.72, 0.055]);
+      if ((row + col) % 3 === 0) {
+        addBox(root, name + " warm interior light", MAT.glassLit,
+          [faceX + roadSide * 0.06, y, zz - windowWidth * 0.22],
+          [0.035, 1.25, windowWidth * 0.18]);
+      }
+      // Alternating balconies break up the flat repeated window grid.
+      if (row > 0 && (row + col) % 4 === 0) {
+        const balconyZ = zz + windowWidth * 0.52;
+        addBox(root, name + " balcony slab", MAT.concrete,
+          [faceX + roadSide * 0.48, y - 0.92, balconyZ], [0.92, 0.12, windowWidth * 0.9]);
+        addBox(root, name + " balcony glass rail", MAT.glass,
+          [faceX + roadSide * 0.88, y - 0.48, balconyZ], [0.055, 0.78, windowWidth * 0.88]);
+        addBox(root, name + " balcony top rail", MAT.silver,
+          [faceX + roadSide * 0.91, y - 0.08, balconyZ], [0.075, 0.055, windowWidth * 0.9]);
       }
     }
   }
-  addBox(root, name + " roof cap", MAT.concrete, [0, height + 0.18, 0], [width + 0.5, 0.35, depth + 0.5]);
+
+  // Vertical architectural fins and corner piers.
+  for (let i = 0; i <= 4; i++) {
+    const zz = -depth / 2 + i * depth / 4;
+    addBox(root, name + " vertical facade fin", MAT.white,
+      [faceX + roadSide * 0.12, height / 2, zz], [0.22, height, 0.16]);
+  }
+
+  // A visible, glazed commercial ground floor gives the street a human scale.
+  addBox(root, name + " retail glazing", MAT.glass,
+    [faceX + roadSide * 0.08, 1.65, 0], [0.09, 2.35, depth - 1.2]);
+  for (let i = 0; i < 4; i++) {
+    const zz = -depth / 2 + 1.2 + i * ((depth - 2.4) / 3);
+    addBox(root, name + " shopfront mullion", MAT.silver,
+      [faceX + roadSide * 0.15, 1.65, zz], [0.09, 2.35, 0.10]);
+  }
+  addBox(root, name + " entrance canopy", MAT.dark,
+    [faceX + roadSide * 0.65, 2.95, 0], [1.1, 0.16, depth - 0.8]);
+  addBox(root, name + " rooftop parapet", MAT.concrete,
+    [0, height + 0.42, 0], [width + 0.5, 0.8, depth + 0.5]);
+  addBox(root, name + " rooftop plant room", wallMat,
+    [0, height + 1.25, -depth * 0.22], [width * 0.42, 1.65, depth * 0.32]);
+  for (let i = 0; i < 3; i++) {
+    addCylinder(root, name + " rooftop ventilation", MAT.silver,
+      [-width * 0.24 + i * width * 0.24, height + 1.1, depth * 0.22],
+      [0.32, 0.32, 0.32]);
+  }
   return root;
 }
 
