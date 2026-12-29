@@ -103,7 +103,11 @@ export class TrafficVehicleSystem {
       ["marina-westbound", 8, "car", this.materials.blue, 0.66],
       ["lekki-ikoyi-westbound", 16, "danfo", this.materials.yellow, 0.54],
       ["third-mainland-return-mainline", 18, "car", this.materials.white, 0.72],
-      ["third-mainland-return-mainline", 66, "danfo", this.materials.yellow, 0.56]
+      ["third-mainland-return-mainline", 66, "danfo", this.materials.yellow, 0.56],
+      ["third-mainland-north-return-ramp", 5, "car", this.materials.blue, 0.58],
+      ["third-mainland-south-return-ramp", 4, "danfo", this.materials.yellow, 0.52],
+      ["third-mainland-north-return-ground-approach", 2, "car", this.materials.red, 0.55],
+      ["third-mainland-south-return-ground-approach", 2, "danfo", this.materials.yellow, 0.5]
     ];
     for (const [laneId, distance, kind, color, speedFactor] of specs) {
       if (this.vehicles.length >= this.maxVehicles) break;
