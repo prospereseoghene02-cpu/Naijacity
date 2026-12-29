@@ -12,7 +12,7 @@ This folder is the first browser-based PlayCanvas test for Naija City. It is sep
 - View first-pass Lekki–Ikoyi Link Bridge and Third Mainland Bridge/interchange landmark geometry.
 - Drive up the Marina-to-Lekki–Ikoyi access ramp; vehicle height follows sampled bridge and ramp surfaces.
 - Reach the Third Mainland interchange ramps through their ground-level approach roads.
-- See up to twelve lightweight moving cars and yellow danfo buses travelling in both directions on the Marina boulevard, Lekki–Ikoyi Link Bridge and Third Mainland mainline.
+- See up to sixteen lightweight moving cars and yellow danfo buses travelling in both directions on the Marina boulevard, Lekki–Ikoyi Link Bridge and Third Mainland mainline.
 - Traffic vehicles now ease off when they approach another vehicle in the same lane, using a simple distance-based following gap.
 
 ## Run it
@@ -33,7 +33,7 @@ Touch: drag the left virtual joystick to walk. Use the on-screen DRIVE, BRAKE, L
 
 ## Scope and known limitations
 
-This is a GAMEPLAY GREYBOX, not the finished Naija City art build. The bridge layouts and access roads are first-pass gameplay-scale approximations, not survey-accurate reconstructions. Elevated road height-following is a simple position sampler, not a complete suspension or tyre-contact simulation. Moving traffic is lane-following visual traffic with basic same-lane following gaps; it does not yet include collision detection/response, traffic lights, overtaking, or two-way traffic on every interchange ramp. The buildings, avatar and vehicles are procedural blockout geometry. This first pass does not yet include final character/vehicle assets, proper wheel suspension physics, traffic AI, collision response, mission scripting, interiors, audio, save data, multiplayer or production optimization.
+This is a GAMEPLAY GREYBOX, not the finished Naija City art build. The bridge layouts and access roads are first-pass gameplay-scale approximations, not survey-accurate reconstructions. Elevated road height-following is a simple position sampler, not a complete suspension or tyre-contact simulation. Moving traffic is lane-following visual traffic with basic same-lane following gaps; it does not yet include collision detection/response, traffic lights, overtaking, or full traffic rules and signal control at every interchange. The Third Mainland mainline and both interchange ramp directions now have separate lane paths. The buildings, avatar and vehicles are procedural blockout geometry. This first pass does not yet include final character/vehicle assets, proper wheel suspension physics, traffic AI, collision response, mission scripting, interiors, audio, save data, multiplayer or production optimization.
 
 Next development passes should replace the blockout assets with original, detailed Nigerian environment and vehicle art, add a proper physics-based vehicle controller, and profile performance on iPad and lower-end phones.
 
