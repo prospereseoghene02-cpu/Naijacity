@@ -1,6 +1,6 @@
 import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
 import { LagosBridgeNetwork } from "./world/LagosBridgeNetwork.js?v=2";
-import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=3";
+import { TrafficVehicleSystem } from "./traffic/TrafficVehicleSystem.js?v=4";
 
 const canvas = document.getElementById("application-canvas");
 const app = new pc.Application(canvas);
@@ -253,7 +253,7 @@ addShape(marker, "Checkpoint crown", "torus", MAT.gold, [0, 4.3, 0], [1.0, 1.0, 
 // This is currently a visual greybox; elevated driving physics and access roads are separate work.
 const lagosBridges = new LagosBridgeNetwork(app);
 const bridgeBuild = lagosBridges.build();
-const traffic = new TrafficVehicleSystem(app, bridgeBuild.lanes, { maxVehicles: 12 });
+const traffic = new TrafficVehicleSystem(app, bridgeBuild.lanes, { maxVehicles: 16 });
 
 const camera = new pc.Entity("Third person camera");
 camera.addComponent("camera", {
