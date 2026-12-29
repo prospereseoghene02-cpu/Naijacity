@@ -133,6 +133,21 @@ export class LagosBridgeNetwork {
       speedLimitKph: 50,
       laneWidth: 3.5
     });
+    // Return carriageway runs parallel on the opposite side of the bridge deck.
+    const returnBridgePoints = [
+      new pc.Vec3(75.5, 1.5, 101),
+      new pc.Vec3(62.5, 3.2, 89),
+      new pc.Vec3(47.5, 4.8, 76),
+      new pc.Vec3(32.5, 4.0, 63),
+      new pc.Vec3(18.5, 2.2, 52),
+      new pc.Vec3(7.5, 1.2, 42)
+    ];
+    const returnBridgeLane = this.lanes.add(new TrafficLane({
+      id: "lekki-ikoyi-westbound",
+      points: returnBridgePoints,
+      speedLimitKph: 50,
+      laneWidth: 3.5
+    }));
     const marinaPoints = [
       new pc.Vec3(-3.1, 0.16, -42),
       new pc.Vec3(-3.1, 0.16, -20),
@@ -151,9 +166,35 @@ export class LagosBridgeNetwork {
       speedLimitKph: 35,
       laneWidth: 3.4
     }));
+    const marinaReturnPoints = [
+      new pc.Vec3(3.1, 0.16, 22),
+      new pc.Vec3(4.0, 0.16, 2),
+      new pc.Vec3(4.1, 0.16, -20),
+      new pc.Vec3(4.1, 0.16, -42)
+    ];
+    const marinaReturnLane = this.lanes.add(new TrafficLane({
+      id: "marina-westbound",
+      points: marinaReturnPoints,
+      speedLimitKph: 45,
+      laneWidth: 3.3
+    }));
+    const returnApproachPoints = [
+      new pc.Vec3(7.5, 1.2, 42),
+      new pc.Vec3(5.5, 0.72, 36),
+      new pc.Vec3(4.0, 0.28, 30),
+      new pc.Vec3(3.1, 0.08, 22)
+    ];
+    const returnApproachLane = this.lanes.add(new TrafficLane({
+      id: "lekki-ikoyi-to-marina-return-approach",
+      points: returnApproachPoints,
+      speedLimitKph: 35,
+      laneWidth: 3.4
+    }));
     this.lanes.add(lane);
     marinaLane.connect(approachLane);
     approachLane.connect(lane);
+    returnBridgeLane.connect(returnApproachLane);
+    returnApproachLane.connect(marinaReturnLane);
     return lane;
   }
 
