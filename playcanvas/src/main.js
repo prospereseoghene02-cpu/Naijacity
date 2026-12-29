@@ -511,6 +511,34 @@ const storyMission = new StoryMission({
   onToast: showToast
 });
 document.getElementById("dialogueContinue").addEventListener("click", () => storyMission.advanceDialogue());
+document.getElementById("dialogueContinue").addEventListener("click", () => {
+  if (!storyMission.isDialogueOpen()) updateCompanionPrompt();
+});
+const talkBtn = document.getElementById("talkBtn");
+let nearbyCompanion = null;
+talkBtn.addEventListener("click", () => {
+  if (!driving && nearbyCompanion && !storyMission.isDialogueOpen()) {
+    storyMission.startCompanionDialogue(nearbyCompanion);
+    talkBtn.hidden = true;
+  }
+});
+function updateCompanionPrompt() {
+  if (driving || storyMission.isDialogueOpen()) {
+    nearbyCompanion = null;
+    talkBtn.hidden = true;
+    return;
+  }
+  const companions = [
+    { name: "ZEE", x: -11.45, z: -10.0 },
+    { name: "BAMI", x: -11.65, z: -17.0 }
+  ];
+  const nearest = companions
+    .map((person) => ({ ...person, distance: Math.hypot(playerX - person.x, playerZ - person.z) }))
+    .sort((a, b) => a.distance - b.distance)[0];
+  nearbyCompanion = nearest && nearest.distance <= 5.2 ? nearest.name : null;
+  talkBtn.hidden = !nearbyCompanion;
+  if (nearbyCompanion) talkBtn.textContent = "TALK TO " + nearbyCompanion;
+}
 
 window.addEventListener("keydown", (event) => {
   keys.add(event.code);
@@ -660,6 +688,7 @@ function updateWalk(dt) {
   const dist = Math.hypot(playerX - car.getPosition().x, playerZ - car.getPosition().z);
   enterBtn.style.opacity = dist < 7.5 ? "1" : "0.55";
   storyMission.updateOnFoot(playerX, playerZ, car.getPosition());
+  updateCompanionPrompt();
 }
 
 function updateDrive(dt) {
