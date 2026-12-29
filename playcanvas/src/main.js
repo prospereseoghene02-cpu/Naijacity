@@ -421,7 +421,34 @@ for (const side of [-1, 1]) {
 let karoWalkPhase = 0;
 let karoMoveAmount = 0;
 
-// Golden arrival marker on Marina Road.
+
+// Zee and Bami — original lightweight companion character blockouts.
+// They are present in the Marina forecourt before the opening drive.
+const zeeRig = new pc.Entity("Zee — story companion");
+app.root.addChild(zeeRig);
+zeeRig.setPosition(-11.45, 0, -10.0);
+const zeeJacket = material("Zee cobalt overshirt", 0.055, 0.20, 0.43, 0.72);
+const bamiTop = material("Bami rust overshirt", 0.48, 0.16, 0.065, 0.78);
+const companionTrousers = material("Companion dark trousers", 0.045, 0.055, 0.075, 0.82);
+const companionShoes = material("Companion dark shoes", 0.018, 0.02, 0.024, 0.28);
+function buildCompanion(root, shirtMat, style) {
+  addBox(root, style + " shirt", shirtMat, [0, 1.18, 0], [0.68, 0.78, 0.38]);
+  addShape(root, style + " head", "sphere", MAT.skin, [0, 1.82, 0], [0.28, 0.34, 0.27]);
+  addShape(root, style + " hair", "sphere", MAT.dark, [0, 2.02, -0.025], [0.29, 0.16, 0.28]);
+  for (const side of [-1, 1]) {
+    addBox(root, style + " sleeve", shirtMat, [side * 0.40, 1.25, 0], [0.20, 0.62, 0.23], [0, 0, side * -9]);
+    addShape(root, style + " hand", "sphere", MAT.skin, [side * 0.42, 0.91, 0.015], [0.10, 0.13, 0.10]);
+    addBox(root, style + " trousers", companionTrousers, [side * 0.17, 0.48, 0], [0.22, 0.72, 0.25]);
+    addBox(root, style + " shoes", companionShoes, [side * 0.17, 0.08, 0.10], [0.25, 0.14, 0.38]);
+  }
+}
+buildCompanion(zeeRig, zeeJacket, "Zee");
+
+const bamiRig = new pc.Entity("Bami — story companion");
+app.root.addChild(bamiRig);
+bamiRig.setPosition(-11.65, 0, -17.0);
+buildCompanion(bamiRig, bamiTop, "Bami");
+\n// Golden arrival marker on Marina Road.
 const marker = new pc.Entity("Marina checkpoint");
 app.root.addChild(marker);
 marker.setPosition(0, 0.15, 77);
