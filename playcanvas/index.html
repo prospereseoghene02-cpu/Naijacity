@@ -38,6 +38,8 @@
     .controlBtn { min-width: 62px; height: 54px; padding: 0 13px; border: 1px solid #ffffff40; border-radius: 13px; background: #101b2dcc; color: #fff; font: inherit; font-size: 9px; font-weight: 900; letter-spacing: .1em; pointer-events: auto; touch-action: none; box-shadow: 0 6px 22px #0005; }
     .controlBtn:active, .controlBtn.active { background: #d5a94c; color: #101520; border-color: #ffe2a0; }
     #enterBtn { position: absolute; right: 16px; bottom: max(104px, calc(env(safe-area-inset-bottom) + 96px)); min-width: 138px; color: #f5d995; border-color: #d5a94c88; }
+    #talkBtn { position: absolute; left: 16px; bottom: max(104px, calc(env(safe-area-inset-bottom) + 96px)); min-width: 142px; color: #bcebd1; border-color: #78c99a99; }
+    #talkBtn[hidden] { display: none; }
     #driveControls { display: none; position: absolute; right: 16px; bottom: max(22px, env(safe-area-inset-bottom)); gap: 8px; align-items: flex-end; pointer-events: none; }
     #driveControls .column { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
     #driveControls .controlBtn { min-width: 66px; }
@@ -82,6 +84,7 @@
   </div>
   <div id="controls">
     <div id="movePad" aria-label="Movement joystick"><div id="moveKnob"></div></div>
+    <button id="talkBtn" class="controlBtn" type="button" hidden>TALK</button>
     <button id="enterBtn" class="controlBtn" type="button">ENTER GIDI CRUISER</button>
     <div id="driveControls">
       <div class="column">
@@ -132,7 +135,7 @@
   canvas.addEventListener("webglcontextrestored", () => window.location.reload());
   window.addEventListener("error", event => showStartupError(event.error || event.message));
   window.addEventListener("unhandledrejection", event => showStartupError(event.reason));
-  import("./src/main.js?v=25").catch(error => showStartupError(error));
+  import("./src/main.js?v=26").catch(error => showStartupError(error));
 </script>
 </body>
 </html>
