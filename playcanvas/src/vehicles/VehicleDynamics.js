@@ -1,21 +1,11 @@
 /**
  * Original Naija City arcade/road vehicle dynamics.
- * Tuned for responsive touch play: progressive throttle, braking before
- * reverse, speed-sensitive steering, and rolling resistance.
- * This is kinematic handling, not a tyre/suspension physics simulation.
+ * Touch-friendly kinematic handling. Suspension and tyre fields in the
+ * vehicle catalogue are reserved for the upcoming contact-physics pass.
  */
-export const GIDI_CRUISER_PROFILE = Object.freeze({
-  maxForwardSpeed: 29,
-  maxReverseSpeed: 8,
-  acceleration: 10.5,
-  serviceBrake: 23,
-  reverseAcceleration: 5.2,
-  rollingResistance: 0.72,
-  steeringAtLowSpeed: 0.72,
-  steeringAtHighSpeed: 0.34,
-  steeringResponse: 2.8,
-  lateralGrip: 0.9
-});
+import { GIDI_CRUISER_PROFILE } from "./VehicleProfiles.js";
+
+export { GIDI_CRUISER_PROFILE };
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const approach = (value, target, amount) =>
@@ -48,8 +38,10 @@ export function stepVehicleDynamics(state, input, dt, profile = GIDI_CRUISER_PRO
     (profile.steeringAtHighSpeed - profile.steeringAtLowSpeed) * speedRatio;
   const direction = speed < -0.15 ? -1 : 1;
   yaw += steer * steeringAuthority * direction * step;
-  // At speed, tyres resist instantaneous sideways changes rather than pivoting.
-  if (Math.abs(speed) > 2) yaw = approach(yaw, yaw + steer * profile.lateralGrip * step * 0.18, profile.steeringResponse * step);
+  if (Math.abs(speed) > 2) {
+    yaw = approach(yaw, yaw + steer * profile.lateralGrip * step * 0.18,
+      profile.steeringResponse * step);
+  }
 
   state.speed = speed;
   state.yaw = yaw;
