@@ -6,7 +6,7 @@ This folder is the first browser-based PlayCanvas test for Naija City. It is sep
 
 - Check that the PlayCanvas Engine loads in Safari and other modern mobile browsers.
 - Show a readable startup error with browser, screen and WebGL details if loading fails; show a warning if Safari loses the graphics context.
-- Test third-person follow camera and basic on-foot movement.
+- Test third-person follow camera and basic on-foot movement with a procedural arm-and-leg walking cycle (the static remote T-pose character has been removed).
 - Test entering and exiting the original Gidi Cruiser blockout, now with door seams, handles, wheel-arch trim, roof details and lower skid plates.
 - Test progressive acceleration, service braking before reverse, reverse speed limiting, speed-sensitive steering and touch controls.
 - Test the initial Lagos Island / Marina street layout and HUD.
