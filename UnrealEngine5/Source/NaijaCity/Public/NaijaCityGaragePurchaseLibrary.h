@@ -4,6 +4,7 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "NaijaCityVehiclePawn.h"
 #include "NaijaCityVehicleOwnershipComponent.h"
+#include "NaijaCityVehicleDefinition.h"
 #include "NaijaCityGaragePurchaseLibrary.generated.h"
 
 class ANaijaCityPlayerCharacter;
@@ -14,6 +15,15 @@ class NAIJACITY_API UNaijaCityGaragePurchaseLibrary : public UBlueprintFunctionL
     GENERATED_BODY()
 
 public:
+    /** Standard and Premium catalogue purchases only. Exclusive entries are rejected. */
+    UFUNCTION(BlueprintCallable, Category="Naija City|Dealership|Transactions")
+    static bool PurchaseCatalogueVehicleWithNaira(
+        ANaijaCityPlayerCharacter* Player,
+        UNaijaCityVehicleOwnershipComponent* Ownership,
+        const UNaijaCityVehicleDefinition* Definition,
+        FGuid& OutVehicleInstanceId,
+        FText& OutFailureReason);
+
     UFUNCTION(BlueprintCallable, Category="Naija City|Garage|Transactions")
     static bool PurchaseVehicleUpgrade(
         ANaijaCityPlayerCharacter* Player,
