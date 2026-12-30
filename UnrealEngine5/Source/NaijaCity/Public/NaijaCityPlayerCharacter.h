@@ -4,6 +4,8 @@
 #include "GameFramework/Character.h"
 #include "NaijaCityPlayerCharacter.generated.h"
 
+class UNaijaCityMissionComponent;
+
 UCLASS()
 class NAIJACITY_API ANaijaCityPlayerCharacter : public ACharacter
 {
@@ -12,8 +14,14 @@ class NAIJACITY_API ANaijaCityPlayerCharacter : public ACharacter
 public:
     ANaijaCityPlayerCharacter();
 
+    UFUNCTION(BlueprintPure, Category = "Naija City|Mission")
+    UNaijaCityMissionComponent* GetMissionComponent() const { return MissionComponent; }
+
 protected:
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Naija City|Mission")
+    TObjectPtr<UNaijaCityMissionComponent> MissionComponent;
 
     void MoveForward(float Value);
     void MoveRight(float Value);
