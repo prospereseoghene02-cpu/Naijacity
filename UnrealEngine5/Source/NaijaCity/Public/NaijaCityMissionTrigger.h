@@ -5,6 +5,8 @@
 #include "NaijaCityMissionTrigger.generated.h"
 
 class UBoxComponent;
+class UPrimitiveComponent;
+struct FHitResult;
 class UNaijaCityMissionDefinition;
 
 UCLASS()
