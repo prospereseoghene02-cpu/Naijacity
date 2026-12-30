@@ -5,6 +5,7 @@
 #include "NaijaCityStoryPlayerController.generated.h"
 
 class ACharacter;
+class UNaijaCityCharacterProfile;
 
 /**
  * Story Mode controller for switching between the three playable protagonists.
@@ -23,7 +24,7 @@ protected:
     virtual void SetupInputComponent() override;
 
     UPROPERTY(EditDefaultsOnly, Category = "Naija City|Characters")
-    TArray<TSubclassOf<ACharacter>> PlayableCharacterClasses;
+    TArray<TObjectPtr<UNaijaCityCharacterProfile>> PlayableCharacterProfiles;
 
     UPROPERTY(EditDefaultsOnly, Category = "Naija City|Characters", meta = (ClampMin = "0.0"))
     float SpawnSpacing = 180.0f;
