@@ -3,7 +3,10 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "Components/InputComponent.h"
+#include "Engine/World.h"
+#include "DrawDebugHelpers.h"
 #include "NaijaCityMissionComponent.h"
+#include "NaijaCityMissionInteractionComponent.h"
 
 ANaijaCityPlayerCharacter::ANaijaCityPlayerCharacter()
 {
@@ -25,6 +28,7 @@ void ANaijaCityPlayerCharacter::SetupPlayerInputComponent(UInputComponent* Playe
     PlayerInputComponent->BindAxis("MoveRight", this, &ANaijaCityPlayerCharacter::MoveRight);
     PlayerInputComponent->BindAxis("Turn", this, &ANaijaCityPlayerCharacter::Turn);
     PlayerInputComponent->BindAxis("LookUp", this, &ANaijaCityPlayerCharacter::LookUp);
+    PlayerInputComponent->BindAction("Interact", IE_Pressed, this, &ANaijaCityPlayerCharacter::Interact);
 }
 
 void ANaijaCityPlayerCharacter::MoveForward(float Value)
@@ -47,3 +51,39 @@ void ANaijaCityPlayerCharacter::MoveRight(float Value)
 
 void ANaijaCityPlayerCharacter::Turn(float Value) { AddControllerYawInput(Value); }
 void ANaijaCityPlayerCharacter::LookUp(float Value) { AddControllerPitchInput(Value); }
+
+void ANaijaCityPlayerCharacter::Interact()
+{
+    if (!Controller || !GetWorld())
+    {
+        return;
+    }
+
+    FVector ViewLocation;
+    FRotator ViewRotation;
+    Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
+
+    const FVector TraceEnd = ViewLocation + ViewRotation.Vector() * InteractionTraceDistance;
+    FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(NaijaCityInteraction), false, this);
+    FHitResult Hit;
+
+    if (!GetWorld()->LineTraceSingleByChannel(
+        Hit, ViewLocation, TraceEnd, ECC_Visibility, QueryParams))
+    {
+        return;
+    }
+
+    AActor* HitActor = Hit.GetActor();
+    if (!IsValid(HitActor))
+    {
+        return;
+    }
+
+    UNaijaCityMissionInteractionComponent* Interaction =
+        HitActor->FindComponentByClass<UNaijaCityMissionInteractionComponent>();
+
+    if (IsValid(Interaction))
+    {
+        Interaction->TryInteract(this);
+    }
+}
