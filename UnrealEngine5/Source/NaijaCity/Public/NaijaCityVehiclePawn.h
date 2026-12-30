@@ -12,6 +12,15 @@ class UMaterialInterface;
 class USceneComponent;
 class ANaijaCityPlayerCharacter;
 
+UENUM(BlueprintType)
+enum class ENaijaCityVehicleUpgrade : uint8
+{
+    Engine,
+    Brakes,
+    Suspension,
+    Handling
+};
+
 USTRUCT(BlueprintType)
 struct FNaijaCityWheelSetup
 {
@@ -78,6 +87,21 @@ public:
     UFUNCTION(BlueprintPure, Category="Naija City|Vehicle")
     float GetSpeedKmh() const;
 
+    UFUNCTION(BlueprintCallable, Category="Naija City|Vehicle|Damage")
+    void ApplyDamage(float DamageAmount);
+
+    UFUNCTION(BlueprintCallable, Category="Naija City|Vehicle|Garage")
+    void ApplyUpgrade(ENaijaCityVehicleUpgrade Upgrade, float Strength);
+
+    UFUNCTION(BlueprintCallable, Category="Naija City|Vehicle|Controls")
+    void SetMobileThrottle(float Value);
+
+    UFUNCTION(BlueprintCallable, Category="Naija City|Vehicle|Controls")
+    void SetMobileSteering(float Value);
+
+    UFUNCTION(BlueprintCallable, Category="Naija City|Vehicle|Controls")
+    void SetMobileBrake(float Value);
+
 protected:
     virtual void BeginPlay() override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -104,6 +128,18 @@ protected:
     TArray<FNaijaCityWheelSetup> WheelSetups;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Wheels")
+    TArray<TObjectPtr<UStaticMeshComponent>> WheelVisuals;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Lights")
+    TArray<TObjectPtr<UPointLightComponent>> IndicatorLights;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Lights")
+    TArray<TObjectPtr<UPointLightComponent>> BrakeLights;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Lights")
+    TObjectPtr<UPointLightComponent> ReverseLight;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Wheels")
     float WheelFriction = 1.8f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Wheels")
@@ -126,6 +162,15 @@ protected:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Condition", meta=(ClampMin="0.0", ClampMax="100.0"))
     float VehicleCondition = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Condition", meta=(ClampMin="0.0", ClampMax="100.0"))
+    float EngineCondition = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Condition", meta=(ClampMin="0.0", ClampMax="100.0"))
+    float BodyCondition = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Condition", meta=(ClampMin="0.0", ClampMax="100.0"))
+    float TyreCondition = 100.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Condition")
     TObjectPtr<UMaterialInterface> DefaultPaint;
@@ -154,6 +199,10 @@ protected:
     float DefaultLinearDamping = 0.08f;
     bool bUsingChaseCamera = true;
     bool bHeadlightsOn = false;
+    float CurrentGear = 1.0f;
+    float LastIndicatorUpdate = 0.0f;
+    bool bIndicatorVisible = false;
+    TArray<FRotator> WheelRestRotations;
     int32 IndicatorDirection = 0;
     bool bDoorsOpen = false;
     bool bWindowsOpen = false;
@@ -170,4 +219,7 @@ protected:
     void UpdateCameraMode();
     void UpdateCockpitControls(float DeltaSeconds);
     void UpdateDoorAndWindowAnimation(float DeltaSeconds);
+    void UpdateVehicleLights();
+    void UpdateWheelVisuals(float DeltaSeconds);
+    void UpdateAutomaticTransmission();
 };
