@@ -8,6 +8,7 @@
 #include "NaijaCityMissionComponent.h"
 #include "NaijaCityMissionInteractionComponent.h"
 #include "NaijaCityVehiclePawn.h"
+#include "NaijaCityGarageServiceComponent.h"
 
 ANaijaCityPlayerCharacter::ANaijaCityPlayerCharacter()
 {
@@ -30,6 +31,13 @@ void ANaijaCityPlayerCharacter::SetupPlayerInputComponent(UInputComponent* Playe
     PlayerInputComponent->BindAxis("Turn", this, &ANaijaCityPlayerCharacter::Turn);
     PlayerInputComponent->BindAxis("LookUp", this, &ANaijaCityPlayerCharacter::LookUp);
     PlayerInputComponent->BindAction("Interact", IE_Pressed, this, &ANaijaCityPlayerCharacter::Interact);
+}
+
+bool ANaijaCityPlayerCharacter::TrySpendCash(int64 Amount)
+{
+    if (Amount < 0 || PlayerCash < Amount) return false;
+    PlayerCash -= Amount;
+    return true;
 }
 
 void ANaijaCityPlayerCharacter::MoveForward(float Value)
@@ -83,6 +91,15 @@ void ANaijaCityPlayerCharacter::Interact()
     if (ANaijaCityVehiclePawn* Vehicle = Cast<ANaijaCityVehiclePawn>(HitActor))
     {
         Vehicle->EnterVehicle(this);
+        return;
+    }
+
+    UNaijaCityGarageServiceComponent* Garage =
+        HitActor->FindComponentByClass<UNaijaCityGarageServiceComponent>();
+
+    if (IsValid(Garage))
+    {
+        // Garage UI/Blueprint calls the exposed purchase functions with the selected vehicle and wallet.
         return;
     }
 
