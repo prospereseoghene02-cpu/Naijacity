@@ -63,6 +63,12 @@ public:
     UFUNCTION(BlueprintCallable, Category="Naija City|Vehicle")
     void SetIndicator(int32 Direction);
 
+    UFUNCTION(BlueprintCallable, Category="Naija City|Vehicle|Doors")
+    void ToggleDoors();
+
+    UFUNCTION(BlueprintCallable, Category="Naija City|Vehicle|Windows")
+    void ToggleWindows();
+
     UFUNCTION(BlueprintCallable, Category="Naija City|Vehicle|Garage")
     void RepairVehicle();
 
@@ -127,6 +133,12 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Condition")
     TObjectPtr<UMaterialInterface> CurrentPaint;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Doors")
+    TArray<TObjectPtr<USceneComponent>> DoorPivots;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Windows")
+    TArray<TObjectPtr<USceneComponent>> WindowPanels;
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Naija City|Vehicle|Cockpit")
     TObjectPtr<USceneComponent> SteeringWheelPivot;
 
@@ -143,6 +155,10 @@ protected:
     bool bUsingChaseCamera = true;
     bool bHeadlightsOn = false;
     int32 IndicatorDirection = 0;
+    bool bDoorsOpen = false;
+    bool bWindowsOpen = false;
+    TArray<FTransform> ClosedDoorTransforms;
+    TArray<FVector> ClosedWindowLocations;
     TWeakObjectPtr<ANaijaCityPlayerCharacter> PreviousDriver;
 
     void SetThrottle(float Value);
@@ -153,4 +169,5 @@ protected:
     void ApplySuspensionAndTyreForces(float DeltaSeconds);
     void UpdateCameraMode();
     void UpdateCockpitControls(float DeltaSeconds);
+    void UpdateDoorAndWindowAnimation(float DeltaSeconds);
 };
