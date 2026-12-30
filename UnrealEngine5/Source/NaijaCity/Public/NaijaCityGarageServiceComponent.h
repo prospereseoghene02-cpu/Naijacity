@@ -13,6 +13,12 @@ class NAIJACITY_API UNaijaCityGarageServiceComponent : public UActorComponent
 public:
     UNaijaCityGarageServiceComponent();
 
+    UFUNCTION(BlueprintPure, Category="Naija City|Garage")
+    ANaijaCityVehiclePawn* GetTargetVehicle() const { return TargetVehicle; }
+
+    UFUNCTION(BlueprintCallable, Category="Naija City|Garage")
+    void SetTargetVehicle(ANaijaCityVehiclePawn* Vehicle) { TargetVehicle = Vehicle; }
+
     UFUNCTION(BlueprintCallable, Category="Naija City|Garage")
     bool PurchaseRepair(ANaijaCityVehiclePawn* Vehicle, int64 PlayerCash, int64& RemainingCash);
 
@@ -23,6 +29,9 @@ public:
     bool PurchaseUpgrade(ANaijaCityVehiclePawn* Vehicle, ENaijaCityVehicleUpgrade Upgrade, float Strength, int64 Price, int64 PlayerCash, int64& RemainingCash);
 
 protected:
+    UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category="Naija City|Garage")
+    TObjectPtr<ANaijaCityVehiclePawn> TargetVehicle;
+
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Naija City|Garage|Pricing", meta=(ClampMin="0"))
     int64 FullRepairPrice = 250000;
 
