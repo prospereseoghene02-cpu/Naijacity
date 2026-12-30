@@ -159,10 +159,14 @@ void ANaijaCityVehiclePawn::ApplySuspensionAndTyreForces(float DeltaSeconds)
         const FVector Lateral = FVector::CrossProduct(Hit.ImpactNormal, Longitudinal).GetSafeNormal();
         const float LongSpeed = FVector::DotProduct(PointVelocity, Longitudinal);
         const float SideSpeed = FVector::DotProduct(PointVelocity, Lateral);
-        const float Drive = Wheel.bDrive ? ThrottleInput * DriveForce * 0.25f : 0.0f;
+        const float GearMultiplier = CurrentGear == 4.0f ? 0.62f :
+            (CurrentGear == 3.0f ? 0.78f : (CurrentGear == 2.0f ? 0.9f : 1.0f));
+        const float EngineHealthFactor = FMath::Clamp(EngineCondition / 100.0f, 0.15f, 1.0f);
+        const float Drive = Wheel.bDrive ? ThrottleInput * DriveForce * 0.25f * GearMultiplier * EngineHealthFactor : 0.0f;
         const float Brake = Wheel.bBrake ? BrakeInput * BrakeStrength * 35000.0f : 0.0f;
         const float LongForce = Drive - FMath::Sign(LongSpeed) * Brake;
-        const float SideForce = -SideSpeed * VehicleBody->GetMass() * WheelFriction * 2.0f;
+        const float TyreHealthFactor = FMath::Clamp(TyreCondition / 100.0f, 0.2f, 1.0f);
+        const float SideForce = -SideSpeed * VehicleBody->GetMass() * WheelFriction * TyreHealthFactor * 2.0f;
         VehicleBody->AddForceAtLocation(Longitudinal * LongForce + Lateral * SideForce, Hit.ImpactPoint);
     }
 }
@@ -170,11 +174,6 @@ void ANaijaCityVehiclePawn::ApplySuspensionAndTyreForces(float DeltaSeconds)
 void ANaijaCityVehiclePawn::ApplyVehicleInput(float DeltaSeconds)
 {
     if (!VehicleBody || !VehicleBody->IsSimulatingPhysics()) return;
-
-    if (GetSpeedKmh() < MaximumSpeedKmh || ThrottleInput < 0.0f)
-    {
-        VehicleBody->AddForce(GetActorForwardVector() * DriveForce * ThrottleInput * 0.25f);
-    }
 
     if (FMath::Abs(SteeringInput) > KINDA_SMALL_NUMBER && GetSpeedKmh() > 2.0f)
     {
@@ -246,8 +245,6 @@ void ANaijaCityVehiclePawn::RepairVehicle()
     TyreCondition = 100.0f;
     if (VehicleBody)
     {
-        VehicleBody->SetLinearVelocity(FVector::ZeroVector);
-        VehicleBody->SetAngularVelocityInRadians(FVector::ZeroVector);
         VehicleBody->SetPhysicsLinearVelocity(FVector::ZeroVector);
         VehicleBody->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
     }
