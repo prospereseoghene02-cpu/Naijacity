@@ -71,7 +71,7 @@ bool UNaijaCityGaragePurchaseLibrary::PurchaseCatalogueVehicleWithNaira(
         return false;
     }
 
-    if (Definition->NairaPrice <= 0 || Definition->NairaPrice > MAX_int32)
+    if (Definition->NairaPrice <= 0)
     {
         OutFailureReason = FText::FromString(TEXT("This vehicle has an invalid Naira price."));
         return false;
