@@ -90,3 +90,47 @@ The steering wheel pivot is rotated from input, but driver hand animation is not
 The headlight toggle uses basic point lights; brake lamps, reverse lamps and turn-signal lamp meshes/materials still need authored components and blink timing. The repair function resets the condition value and physics velocity and restores the default paint; it is not yet a full garage economy or damage-repair gameplay loop. The paint setter changes material slot 0 only; use a dedicated material instance and correct slot mapping for each vehicle.
 
 No source change should be described as compiled, playable or validated until opened and built in Unreal Editor and tested on a real device.
+
+
+## Vehicle systems added in the next implementation pass
+
+- Four wheel contact points now apply spring/damper suspension, tyre lateral resistance, per-wheel drive and braking forces.
+- Wheel visual components can be assigned in the vehicle Blueprint and rotate/steer from the vehicle motion.
+- Automatic forward gear selection (four simplified forward ratios plus reverse state) changes the drive-force multiplier.
+- Brake, reverse and indicator point-light arrays can be assigned to the vehicle Blueprint. Indicators blink when `SetIndicator(-1)` or `SetIndicator(1)` is called; `SetIndicator(0)` turns them off.
+- Mobile input can call `SetMobileThrottle`, `SetMobileSteering` and `SetMobileBrake` from touch controls.
+- Engine, body and tyre condition values are exposed. `ApplyDamage` reduces body condition; engine and tyre condition can be adjusted by gameplay/Blueprint damage events.
+- Engine, brake, suspension and handling upgrades are exposed through `ApplyUpgrade`.
+- Vehicle door and window pivots, headlight toggling, paint changes, repair reset and entry/exit remain available.
+
+## Garage service component
+
+Add `UNaijaCityGarageServiceComponent` to a garage/service-station Actor Blueprint. Set its `TargetVehicle` to the vehicle currently parked in the service bay. The component exposes:
+
+- `PurchaseRepair(Vehicle, PlayerCash, RemainingCash)`
+- `PurchasePaint(Vehicle, PaintMaterial, Price, PlayerCash, RemainingCash)`
+- `PurchaseUpgrade(Vehicle, UpgradeType, Strength, Price, PlayerCash, RemainingCash)`
+
+All purchases reject invalid vehicles, insufficient funds and vehicles moving above the configured service speed. The player character now has a Naira wallet (`PlayerCash`, initial value configurable in the character Blueprint) and its Interact trace can request a paid repair from a garage component's assigned target vehicle. The garage component's paint and upgrade functions are intended to be called by the garage customisation UI Blueprint; they do not yet create that UMG screen automatically.
+
+Suggested initial test prices (editable, not final economy balance):
+- Full repair: ₦250,000 default.
+- Paint: set per paint material in the UI.
+- Engine/brake/suspension/handling upgrades: set per upgrade tier in the UI.
+
+## Blueprint assembly checklist
+
+1. Add four wheel visual meshes and assign them in `WheelVisuals`; align each mesh's local spin axis with the rotation code.
+2. Set all four `WheelSetups` local positions, radii and spring/damper values to match the selected car.
+3. Assign front/rear indicator lights to `IndicatorLights` in the order expected by the Blueprint (even indices = left, odd indices = right); assign brake and reverse lights.
+4. Assign door hinge pivots, window panels, steering-wheel pivot, hand target scene components and headlights.
+5. Add a garage actor with `NaijaCityGarageServiceComponent`; assign its parked `TargetVehicle`.
+6. Build a UMG garage menu with repair, paint and four upgrade choices. Call the component's purchase functions, then update the wallet display from the returned RemainingCash only on success.
+7. Bind mobile touch controls to the three Blueprint-callable mobile input methods and bind camera, exit, doors, windows, headlights and indicators to their respective vehicle actions.
+8. Create an Animation Blueprint/Control Rig for driver hand IK. Use the exposed hand targets and steering input; the C++ steering wheel rotation alone does not animate the driver's hands.
+
+## Validation status and remaining production work
+
+These C++ changes are committed source code, not a verified build. The repository still does not contain a generated, runnable UE5 project, imported vehicle meshes, wheel meshes, driver skeletal mesh/animation assets, a garage level, or a finished UMG customisation screen. No Unreal compilation or real-device test has been performed.
+
+The custom raycast vehicle is a development foundation. Before production use it needs tuning and validation for wheel contact stability, tyre slip curves, suspension travel, anti-roll behaviour, drivetrain/differential, braking distribution, collision response, damage effects, wheel alignment and network authority. Indicator and light components need actual Blueprint mesh/material assignments. Driver hand IK requires an authored animation asset. Mobile UI requires touch widgets and real-device performance testing.
