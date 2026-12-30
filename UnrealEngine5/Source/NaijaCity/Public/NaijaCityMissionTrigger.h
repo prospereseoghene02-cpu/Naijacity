@@ -16,6 +16,8 @@ public:
     ANaijaCityMissionTrigger();
 
 protected:
+    virtual void BeginPlay() override;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Naija City|Mission")
     TObjectPtr<UBoxComponent> TriggerVolume;
 
