@@ -7,6 +7,7 @@
 #include "DrawDebugHelpers.h"
 #include "NaijaCityMissionComponent.h"
 #include "NaijaCityMissionInteractionComponent.h"
+#include "NaijaCityVehiclePawn.h"
 
 ANaijaCityPlayerCharacter::ANaijaCityPlayerCharacter()
 {
@@ -76,6 +77,12 @@ void ANaijaCityPlayerCharacter::Interact()
     AActor* HitActor = Hit.GetActor();
     if (!IsValid(HitActor))
     {
+        return;
+    }
+
+    if (ANaijaCityVehiclePawn* Vehicle = Cast<ANaijaCityVehiclePawn>(HitActor))
+    {
+        Vehicle->EnterVehicle(this);
         return;
     }
 
