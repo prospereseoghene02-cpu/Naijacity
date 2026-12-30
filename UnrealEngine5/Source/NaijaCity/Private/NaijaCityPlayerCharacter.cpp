@@ -1,7 +1,9 @@
 #include "NaijaCityPlayerCharacter.h"
+
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "Components/InputComponent.h"
+#include "NaijaCityMissionComponent.h"
 
 ANaijaCityPlayerCharacter::ANaijaCityPlayerCharacter()
 {
@@ -11,6 +13,8 @@ ANaijaCityPlayerCharacter::ANaijaCityPlayerCharacter()
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0.0f, 540.0f, 0.0f);
+
+    MissionComponent = CreateDefaultSubobject<UNaijaCityMissionComponent>(TEXT("MissionComponent"));
 }
 
 void ANaijaCityPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
