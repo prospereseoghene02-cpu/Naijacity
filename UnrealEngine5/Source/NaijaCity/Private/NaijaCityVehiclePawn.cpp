@@ -2,9 +2,13 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
+#include "Engine/EngineTypes.h"
+#include "NaijaCityPlayerCharacter.h"
+#include "GameFramework/Controller.h"
 
 ANaijaCityVehiclePawn::ANaijaCityVehiclePawn()
 {
@@ -35,7 +39,26 @@ ANaijaCityVehiclePawn::ANaijaCityVehiclePawn()
     CockpitCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("CockpitCamera"));
     CockpitCamera->SetupAttachment(VehicleBody);
     CockpitCamera->SetRelativeLocation(FVector(95.0f, 0.0f, 125.0f));
-    CockpitCamera->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f));
+
+    HeadlightLeft = CreateDefaultSubobject<UPointLightComponent>(TEXT("HeadlightLeft"));
+    HeadlightLeft->SetupAttachment(VehicleBody);
+    HeadlightLeft->SetRelativeLocation(FVector(190.0f, -65.0f, 45.0f));
+    HeadlightLeft->SetIntensity(0.0f);
+    HeadlightLeft->SetAttenuationRadius(1800.0f);
+
+    HeadlightRight = CreateDefaultSubobject<UPointLightComponent>(TEXT("HeadlightRight"));
+    HeadlightRight->SetupAttachment(VehicleBody);
+    HeadlightRight->SetRelativeLocation(FVector(190.0f, 65.0f, 45.0f));
+    HeadlightRight->SetIntensity(0.0f);
+    HeadlightRight->SetAttenuationRadius(1800.0f);
+
+    WheelSetups.SetNum(4);
+    WheelSetups[0].LocalPosition = FVector(125.0f, -78.0f, -20.0f);
+    WheelSetups[1].LocalPosition = FVector(125.0f, 78.0f, -20.0f);
+    WheelSetups[2].LocalPosition = FVector(-125.0f, -78.0f, -20.0f);
+    WheelSetups[3].LocalPosition = FVector(-125.0f, 78.0f, -20.0f);
+    WheelSetups[0].bSteer = true;
+    WheelSetups[1].bSteer = true;
 }
 
 void ANaijaCityVehiclePawn::BeginPlay()
@@ -50,26 +73,21 @@ void ANaijaCityVehiclePawn::SetupPlayerInputComponent(UInputComponent* PlayerInp
 {
     Super::SetupPlayerInputComponent(PlayerInputComponent);
     check(PlayerInputComponent);
-
     PlayerInputComponent->BindAxis(TEXT("VehicleThrottle"), this, &ANaijaCityVehiclePawn::SetThrottle);
     PlayerInputComponent->BindAxis(TEXT("VehicleSteer"), this, &ANaijaCityVehiclePawn::SetSteering);
     PlayerInputComponent->BindAxis(TEXT("VehicleBrake"), this, &ANaijaCityVehiclePawn::SetBrake);
     PlayerInputComponent->BindAction(TEXT("VehicleToggleCamera"), IE_Pressed, this, &ANaijaCityVehiclePawn::ToggleCamera);
+    PlayerInputComponent->BindAction(TEXT("VehicleExit"), IE_Pressed, this, &ANaijaCityVehiclePawn::ExitVehicle);
+    PlayerInputComponent->BindAction(TEXT("VehicleHeadlights"), IE_Pressed, this, &ANaijaCityVehiclePawn::ToggleHeadlights);
 }
 
-void ANaijaCityVehiclePawn::SetThrottle(float Value)
-{
-    ThrottleInput = FMath::Clamp(Value, -1.0f, 1.0f);
-}
+void ANaijaCityVehiclePawn::SetThrottle(float Value) { ThrottleInput = FMath::Clamp(Value, -1.0f, 1.0f); }
+void ANaijaCityVehiclePawn::SetSteering(float Value) { SteeringInput = FMath::Clamp(Value, -1.0f, 1.0f); }
+void ANaijaCityVehiclePawn::SetBrake(float Value) { BrakeInput = FMath::Clamp(Value, 0.0f, 1.0f); }
 
-void ANaijaCityVehiclePawn::SetSteering(float Value)
+float ANaijaCityVehiclePawn::GetSpeedKmh() const
 {
-    SteeringInput = FMath::Clamp(Value, -1.0f, 1.0f);
-}
-
-void ANaijaCityVehiclePawn::SetBrake(float Value)
-{
-    BrakeInput = FMath::Clamp(Value, 0.0f, 1.0f);
+    return VehicleBody ? VehicleBody->GetPhysicsLinearVelocity().Size() * 0.036f : 0.0f;
 }
 
 void ANaijaCityVehiclePawn::ToggleCamera()
@@ -80,46 +98,76 @@ void ANaijaCityVehiclePawn::ToggleCamera()
 
 void ANaijaCityVehiclePawn::UpdateCameraMode()
 {
-    if (ChaseCamera)
+    if (ChaseCamera) ChaseCamera->SetActive(bUsingChaseCamera);
+    if (CockpitCamera) CockpitCamera->SetActive(!bUsingChaseCamera);
+}
+
+void ANaijaCityVehiclePawn::ApplySuspensionAndTyreForces(float DeltaSeconds)
+{
+    if (!VehicleBody || !VehicleBody->IsSimulatingPhysics() || !GetWorld()) return;
+
+    const FVector Up = GetActorUpVector();
+    const FVector Forward = GetActorForwardVector();
+    const FVector Right = GetActorRightVector();
+
+    for (const FNaijaCityWheelSetup& Wheel : WheelSetups)
     {
-        ChaseCamera->SetActive(bUsingChaseCamera);
-    }
-    if (CockpitCamera)
-    {
-        CockpitCamera->SetActive(!bUsingChaseCamera);
+        const FVector WheelAnchor = GetActorTransform().TransformPosition(Wheel.LocalPosition);
+        const float TraceLength = Wheel.SuspensionRestLength + Wheel.Radius;
+        FHitResult Hit;
+        FCollisionQueryParams Params(SCENE_QUERY_STAT(NaijaCityWheelTrace), false, this);
+        const bool bGrounded = GetWorld()->LineTraceSingleByChannel(
+            Hit, WheelAnchor, WheelAnchor - Up * TraceLength, ECC_Visibility, Params);
+
+        if (!bGrounded) continue;
+
+        const float CurrentLength = FMath::Clamp(Hit.Distance - Wheel.Radius, 0.0f, Wheel.SuspensionRestLength);
+        const float Compression = Wheel.SuspensionRestLength - CurrentLength;
+        const FVector PointVelocity = VehicleBody->GetPhysicsLinearVelocityAtPoint(Hit.ImpactPoint);
+        const float SuspensionVelocity = FVector::DotProduct(PointVelocity, Up);
+        const float SpringForce = Compression * Wheel.SpringStrength - SuspensionVelocity * Wheel.DamperStrength;
+        const float ClampedSpringForce = FMath::Clamp(SpringForce, 0.0f, MaximumSuspensionForce);
+        VehicleBody->AddForceAtLocation(Up * ClampedSpringForce, Hit.ImpactPoint);
+
+        FVector Longitudinal = Forward;
+        if (Wheel.bSteer)
+        {
+            Longitudinal = FRotationMatrix(FRotator(0.0f, SteeringInput * 32.0f, 0.0f)).TransformVector(Forward);
+        }
+
+        const FVector Lateral = FVector::CrossProduct(Hit.ImpactNormal, Longitudinal).GetSafeNormal();
+        const float LongSpeed = FVector::DotProduct(PointVelocity, Longitudinal);
+        const float SideSpeed = FVector::DotProduct(PointVelocity, Lateral);
+        const float Drive = Wheel.bDrive ? ThrottleInput * DriveForce * 0.25f : 0.0f;
+        const float Brake = Wheel.bBrake ? BrakeInput * BrakeStrength * 35000.0f : 0.0f;
+        const float LongForce = Drive - FMath::Sign(LongSpeed) * Brake;
+        const float SideForce = -SideSpeed * VehicleBody->GetMass() * WheelFriction * 2.0f;
+        VehicleBody->AddForceAtLocation(Longitudinal * LongForce + Lateral * SideForce, Hit.ImpactPoint);
     }
 }
 
 void ANaijaCityVehiclePawn::ApplyVehicleInput(float DeltaSeconds)
 {
-    if (!VehicleBody || !VehicleBody->IsSimulatingPhysics())
+    if (!VehicleBody || !VehicleBody->IsSimulatingPhysics()) return;
+
+    if (GetSpeedKmh() < MaximumSpeedKmh || ThrottleInput < 0.0f)
     {
-        return;
+        VehicleBody->AddForce(GetActorForwardVector() * DriveForce * ThrottleInput * 0.25f);
     }
 
-    const FVector Velocity = VehicleBody->GetPhysicsLinearVelocity();
-    const float SpeedKmh = Velocity.Size() * 0.036f;
-
-    if (BrakeInput > KINDA_SMALL_NUMBER)
+    if (FMath::Abs(SteeringInput) > KINDA_SMALL_NUMBER && GetSpeedKmh() > 2.0f)
     {
-        VehicleBody->SetLinearDamping(DefaultLinearDamping + BrakeStrength * BrakeInput);
+        const float SpeedFactor = FMath::Clamp(GetSpeedKmh() / 100.0f, 0.15f, 1.0f);
+        VehicleBody->AddTorqueInRadians(FVector::UpVector * SteeringTorque * SteeringInput * SpeedFactor, NAME_None, true);
     }
-    else
-    {
-        VehicleBody->SetLinearDamping(DefaultLinearDamping);
-    }
+}
 
-    if (SpeedKmh < MaximumSpeedKmh || ThrottleInput < 0.0f)
+void ANaijaCityVehiclePawn::UpdateCockpitControls(float DeltaSeconds)
+{
+    if (SteeringWheelPivot)
     {
-        VehicleBody->AddForce(GetActorForwardVector() * DriveForce * ThrottleInput);
-    }
-
-    if (Velocity.SizeSquared() > 250000.0f && FMath::Abs(SteeringInput) > KINDA_SMALL_NUMBER)
-    {
-        const float SpeedFactor = FMath::Clamp(Velocity.Size() / 1800.0f, 0.2f, 1.0f);
-        VehicleBody->AddTorqueInRadians(
-            FVector::UpVector * SteeringTorque * SteeringInput * SpeedFactor,
-            NAME_None, true);
+        const FRotator Target = FRotator(0.0f, 0.0f, SteeringInput * 450.0f);
+        SteeringWheelPivot->SetRelativeRotation(FMath::RInterpTo(SteeringWheelPivot->GetRelativeRotation(), Target, DeltaSeconds, 10.0f));
     }
 }
 
@@ -127,4 +175,60 @@ void ANaijaCityVehiclePawn::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     ApplyVehicleInput(DeltaSeconds);
+    ApplySuspensionAndTyreForces(DeltaSeconds);
+    UpdateCockpitControls(DeltaSeconds);
+}
+
+void ANaijaCityVehiclePawn::EnterVehicle(ANaijaCityPlayerCharacter* Character)
+{
+    if (!IsValid(Character) || !Character->GetController() || GetSpeedKmh() > 1.0f) return;
+    PreviousDriver = Character;
+    Character->GetController()->Possess(this);
+}
+
+void ANaijaCityVehiclePawn::ExitVehicle()
+{
+    ANaijaCityPlayerCharacter* Character = PreviousDriver.Get();
+    AController* VehicleController = GetController();
+    if (!IsValid(Character) || !IsValid(VehicleController)) return;
+
+    const FVector ExitLocation = GetActorLocation() - GetActorRightVector() * 220.0f + FVector(0.0f, 0.0f, 30.0f);
+    Character->SetActorLocation(ExitLocation, false, nullptr, ETeleportType::TeleportPhysics);
+    VehicleController->Possess(Character);
+    PreviousDriver.Reset();
+    ThrottleInput = 0.0f;
+    SteeringInput = 0.0f;
+    BrakeInput = 0.0f;
+}
+
+void ANaijaCityVehiclePawn::ToggleHeadlights()
+{
+    bHeadlightsOn = !bHeadlightsOn;
+    if (HeadlightLeft) HeadlightLeft->SetIntensity(bHeadlightsOn ? 9000.0f : 0.0f);
+    if (HeadlightRight) HeadlightRight->SetIntensity(bHeadlightsOn ? 9000.0f : 0.0f);
+}
+
+void ANaijaCityVehiclePawn::SetIndicator(int32 Direction)
+{
+    IndicatorDirection = FMath::Clamp(Direction, -1, 1);
+}
+
+void ANaijaCityVehiclePawn::RepairVehicle()
+{
+    VehicleCondition = 100.0f;
+    if (VehicleBody)
+    {
+        VehicleBody->SetLinearVelocity(FVector::ZeroVector);
+        VehicleBody->SetAngularVelocityInRadians(FVector::ZeroVector);
+        VehicleBody->SetPhysicsLinearVelocity(FVector::ZeroVector);
+        VehicleBody->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+    }
+    if (DefaultPaint) SetVehiclePaint(DefaultPaint);
+}
+
+void ANaijaCityVehiclePawn::SetVehiclePaint(UMaterialInterface* NewPaint)
+{
+    if (!IsValid(NewPaint) || !VehicleBody) return;
+    CurrentPaint = NewPaint;
+    VehicleBody->SetMaterial(0, NewPaint);
 }
