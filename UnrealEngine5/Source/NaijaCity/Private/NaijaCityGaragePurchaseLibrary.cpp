@@ -49,6 +49,59 @@ namespace
     }
 }
 
+bool UNaijaCityGaragePurchaseLibrary::PurchaseCatalogueVehicleWithNaira(
+    ANaijaCityPlayerCharacter* Player,
+    UNaijaCityVehicleOwnershipComponent* Ownership,
+    const UNaijaCityVehicleDefinition* Definition,
+    FGuid& OutVehicleInstanceId,
+    FText& OutFailureReason)
+{
+    OutVehicleInstanceId.Invalidate();
+
+    if (!IsValid(Player) || !IsValid(Ownership) || !IsValid(Definition) ||
+        !Definition->IsCatalogueDefinitionValid())
+    {
+        OutFailureReason = FText::FromString(TEXT("This vehicle is not available for purchase."));
+        return false;
+    }
+
+    if (Definition->AcquisitionClass == ENaijaCityVehicleAcquisitionClass::RealMoneyExclusive)
+    {
+        OutFailureReason = FText::FromString(TEXT("This exclusive vehicle must be purchased through the real-money store."));
+        return false;
+    }
+
+    if (Definition->NairaPrice <= 0 || Definition->NairaPrice > MAX_int32)
+    {
+        OutFailureReason = FText::FromString(TEXT("This vehicle has an invalid Naira price."));
+        return false;
+    }
+
+    if (Player->GetPlayerCash() < Definition->NairaPrice)
+    {
+        OutFailureReason = FText::FromString(TEXT("You do not have enough Naira."));
+        return false;
+    }
+
+    FGuid NewVehicleInstanceId;
+    if (!Ownership->AddOwnedVehicle(Definition->VehicleDefinitionId, NewVehicleInstanceId))
+    {
+        OutFailureReason = FText::FromString(TEXT("Could not add this vehicle to your garage."));
+        return false;
+    }
+
+    if (!Player->TrySpendCash(Definition->NairaPrice))
+    {
+        Ownership->RemoveOwnedVehicle(NewVehicleInstanceId);
+        OutFailureReason = FText::FromString(TEXT("Your balance changed. Please try again."));
+        return false;
+    }
+
+    OutVehicleInstanceId = NewVehicleInstanceId;
+    OutFailureReason = FText::GetEmpty();
+    return true;
+}
+
 bool UNaijaCityGaragePurchaseLibrary::PurchaseVehicleUpgrade(
     ANaijaCityPlayerCharacter* Player,
     UNaijaCityVehicleOwnershipComponent* Ownership,
