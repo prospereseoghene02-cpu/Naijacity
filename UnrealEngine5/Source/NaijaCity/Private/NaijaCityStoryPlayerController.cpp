@@ -1,5 +1,6 @@
 #include "NaijaCityStoryPlayerController.h"
 
+#include "NaijaCityCharacterProfile.h"
 #include "GameFramework/Character.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -13,7 +14,7 @@ void ANaijaCityStoryPlayerController::BeginPlay()
 {
     Super::BeginPlay();
 
-    if (!GetWorld() || PlayableCharacterClasses.IsEmpty())
+    if (!GetWorld() || PlayableCharacterProfiles.IsEmpty())
     {
         return;
     }
@@ -21,10 +22,10 @@ void ANaijaCityStoryPlayerController::BeginPlay()
     const FVector Origin = GetPawn() ? GetPawn()->GetActorLocation() : FVector::ZeroVector;
     const FRotator SpawnRotation = GetPawn() ? GetPawn()->GetActorRotation() : FRotator::ZeroRotator;
 
-    for (int32 Index = 0; Index < PlayableCharacterClasses.Num(); ++Index)
+    for (int32 Index = 0; Index < PlayableCharacterProfiles.Num(); ++Index)
     {
-        TSubclassOf<ACharacter> CharacterClass = PlayableCharacterClasses[Index];
-        if (!CharacterClass)
+        const UNaijaCityCharacterProfile* Profile = PlayableCharacterProfiles[Index];
+        if (!Profile || !Profile->CharacterClass)
         {
             SpawnedCharacters.Add(nullptr);
             continue;
@@ -36,12 +37,13 @@ void ANaijaCityStoryPlayerController::BeginPlay()
             ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
         ACharacter* NewCharacter = GetWorld()->SpawnActor<ACharacter>(
-            CharacterClass, SpawnLocation, SpawnRotation, SpawnParams);
+            Profile->CharacterClass, SpawnLocation, SpawnRotation, SpawnParams);
 
         SpawnedCharacters.Add(NewCharacter);
     }
 
-    // Keep the default pawn if no configured protagonist could be spawned.
+    // Possess the first valid configured protagonist. Configure profiles in
+    // Karo, Zee, Bami order in the Story Mode controller defaults.
     for (int32 Index = 0; Index < SpawnedCharacters.Num(); ++Index)
     {
         if (SpawnedCharacters[Index])
@@ -65,17 +67,12 @@ void ANaijaCityStoryPlayerController::SetupInputComponent()
 
 void ANaijaCityStoryPlayerController::SwitchToCharacter(int32 RequestedIndex)
 {
-    if (!SpawnedCharacters.IsValidIndex(RequestedIndex) || !SpawnedCharacters[RequestedIndex])
+    if (!SpawnedCharacters.IsValidIndex(RequestedIndex) || !IsValid(SpawnedCharacters[RequestedIndex]))
     {
         return;
     }
 
     ACharacter* TargetCharacter = SpawnedCharacters[RequestedIndex];
-    if (!IsValid(TargetCharacter))
-    {
-        return;
-    }
-
     if (GetPawn() != TargetCharacter)
     {
         Possess(TargetCharacter);
@@ -91,11 +88,11 @@ void ANaijaCityStoryPlayerController::SwitchToNextCharacter()
         return;
     }
 
+    const int32 StartIndex = ActiveCharacterIndex == INDEX_NONE ? -1 : ActiveCharacterIndex;
     for (int32 Offset = 1; Offset <= SpawnedCharacters.Num(); ++Offset)
     {
-        const int32 Candidate = (FMath::Max(ActiveCharacterIndex, INDEX_NONE) + Offset)
-            % SpawnedCharacters.Num();
-        if (SpawnedCharacters.IsValidIndex(Candidate) && SpawnedCharacters[Candidate])
+        const int32 Candidate = (StartIndex + Offset) % SpawnedCharacters.Num();
+        if (SpawnedCharacters.IsValidIndex(Candidate) && IsValid(SpawnedCharacters[Candidate]))
         {
             SwitchToCharacter(Candidate);
             return;
@@ -110,14 +107,12 @@ void ANaijaCityStoryPlayerController::SwitchToPreviousCharacter()
         return;
     }
 
-    const int32 StartIndex = ActiveCharacterIndex == INDEX_NONE
-        ? 0 : ActiveCharacterIndex;
-
+    const int32 StartIndex = ActiveCharacterIndex == INDEX_NONE ? 0 : ActiveCharacterIndex;
     for (int32 Offset = 1; Offset <= SpawnedCharacters.Num(); ++Offset)
     {
         const int32 Candidate = (StartIndex - Offset + SpawnedCharacters.Num() * 2)
             % SpawnedCharacters.Num();
-        if (SpawnedCharacters.IsValidIndex(Candidate) && SpawnedCharacters[Candidate])
+        if (SpawnedCharacters.IsValidIndex(Candidate) && IsValid(SpawnedCharacters[Candidate]))
         {
             SwitchToCharacter(Candidate);
             return;
