@@ -60,7 +60,7 @@ void ANaijaCityStoryPlayerController::SetupInputComponent()
     InputComponent->BindAction("SwitchCharacterNext", IE_Pressed, this,
         &ANaijaCityStoryPlayerController::SwitchToNextCharacter);
     InputComponent->BindAction("SwitchCharacterPrevious", IE_Pressed, this,
-        &ANaijaCityStoryStoryPlayerController::SwitchToPreviousCharacter);
+        &ANaijaCityStoryPlayerController::SwitchToPreviousCharacter);
 }
 
 void ANaijaCityStoryPlayerController::SwitchToCharacter(int32 RequestedIndex)
