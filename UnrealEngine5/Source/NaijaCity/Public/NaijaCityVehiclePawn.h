@@ -8,6 +8,8 @@ class UCameraComponent;
 class USpringArmComponent;
 class UStaticMeshComponent;
 class UPointLightComponent;
+class UMaterialInterface;
+class USceneComponent;
 class ANaijaCityPlayerCharacter;
 
 USTRUCT(BlueprintType)
