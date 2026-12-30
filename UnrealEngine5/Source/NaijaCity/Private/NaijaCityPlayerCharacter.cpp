@@ -99,7 +99,11 @@ void ANaijaCityPlayerCharacter::Interact()
 
     if (IsValid(Garage))
     {
-        // Garage UI/Blueprint calls the exposed purchase functions with the selected vehicle and wallet.
+        int64 RemainingCash = PlayerCash;
+        if (Garage->PurchaseRepair(Garage->GetTargetVehicle(), PlayerCash, RemainingCash))
+        {
+            PlayerCash = RemainingCash;
+        }
         return;
     }
 
