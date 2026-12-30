@@ -74,6 +74,12 @@ void ANaijaCityVehiclePawn::BeginPlay()
         ClosedDoorTransforms.Add(IsValid(Door) ? Door->GetRelativeTransform() : FTransform::Identity);
     }
 
+    WheelRestRotations.Reset();
+    for (const TObjectPtr<UStaticMeshComponent>& WheelMesh : WheelVisuals)
+    {
+        WheelRestRotations.Add(IsValid(WheelMesh) ? WheelMesh->GetRelativeRotation() : FRotator::ZeroRotator);
+    }
+
     ClosedWindowLocations.Reset();
     for (const TObjectPtr<USceneComponent>& Window : WindowPanels)
     {
@@ -96,6 +102,9 @@ void ANaijaCityVehiclePawn::SetupPlayerInputComponent(UInputComponent* PlayerInp
 void ANaijaCityVehiclePawn::SetThrottle(float Value) { ThrottleInput = FMath::Clamp(Value, -1.0f, 1.0f); }
 void ANaijaCityVehiclePawn::SetSteering(float Value) { SteeringInput = FMath::Clamp(Value, -1.0f, 1.0f); }
 void ANaijaCityVehiclePawn::SetBrake(float Value) { BrakeInput = FMath::Clamp(Value, 0.0f, 1.0f); }
+void ANaijaCityVehiclePawn::SetMobileThrottle(float Value) { SetThrottle(Value); }
+void ANaijaCityVehiclePawn::SetMobileSteering(float Value) { SetSteering(Value); }
+void ANaijaCityVehiclePawn::SetMobileBrake(float Value) { SetBrake(Value); }
 
 float ANaijaCityVehiclePawn::GetSpeedKmh() const
 {
@@ -190,6 +199,9 @@ void ANaijaCityVehiclePawn::Tick(float DeltaSeconds)
     ApplySuspensionAndTyreForces(DeltaSeconds);
     UpdateCockpitControls(DeltaSeconds);
     UpdateDoorAndWindowAnimation(DeltaSeconds);
+    UpdateAutomaticTransmission();
+    UpdateVehicleLights();
+    UpdateWheelVisuals(DeltaSeconds);
 }
 
 void ANaijaCityVehiclePawn::EnterVehicle(ANaijaCityPlayerCharacter* Character)
@@ -229,6 +241,9 @@ void ANaijaCityVehiclePawn::SetIndicator(int32 Direction)
 void ANaijaCityVehiclePawn::RepairVehicle()
 {
     VehicleCondition = 100.0f;
+    EngineCondition = 100.0f;
+    BodyCondition = 100.0f;
+    TyreCondition = 100.0f;
     if (VehicleBody)
     {
         VehicleBody->SetLinearVelocity(FVector::ZeroVector);
@@ -280,5 +295,117 @@ void ANaijaCityVehiclePawn::UpdateDoorAndWindowAnimation(float DeltaSeconds)
             FVector(0.0f, 0.0f, bWindowsOpen ? -38.0f : 0.0f);
         Window->SetRelativeLocation(FMath::VInterpTo(
             Window->GetRelativeLocation(), TargetLocation, DeltaSeconds, 4.0f));
+    }
+}
+
+void ANaijaCityVehiclePawn::ApplyDamage(float DamageAmount)
+{
+    const float Damage = FMath::Max(0.0f, DamageAmount);
+    BodyCondition = FMath::Clamp(BodyCondition - Damage, 0.0f, 100.0f);
+    VehicleCondition = FMath::Min(EngineCondition, FMath::Min(BodyCondition, TyreCondition));
+}
+
+void ANaijaCityVehiclePawn::ApplyUpgrade(ENaijaCityVehicleUpgrade Upgrade, float Strength)
+{
+    const float Amount = FMath::Max(0.0f, Strength);
+    switch (Upgrade)
+    {
+        case ENaijaCityVehicleUpgrade::Engine:
+            DriveForce += Amount;
+            EngineCondition = 100.0f;
+            break;
+        case ENaijaCityVehicleUpgrade::Brakes:
+            BrakeStrength += Amount;
+            break;
+        case ENaijaCityVehicleUpgrade::Suspension:
+            for (FNaijaCityWheelSetup& Wheel : WheelSetups)
+            {
+                Wheel.SpringStrength += Amount;
+                Wheel.DamperStrength += Amount * 0.1f;
+            }
+            break;
+        case ENaijaCityVehicleUpgrade::Handling:
+            WheelFriction += Amount;
+            break;
+        default:
+            break;
+    }
+}
+
+void ANaijaCityVehiclePawn::UpdateAutomaticTransmission()
+{
+    const float Speed = GetSpeedKmh();
+    if (ThrottleInput < -0.1f && Speed < 3.0f)
+    {
+        CurrentGear = -1.0f;
+    }
+    else if (Speed < 2.0f)
+    {
+        CurrentGear = 1.0f;
+    }
+    else if (Speed < 35.0f)
+    {
+        CurrentGear = 1.0f;
+    }
+    else if (Speed < 70.0f)
+    {
+        CurrentGear = 2.0f;
+    }
+    else if (Speed < 115.0f)
+    {
+        CurrentGear = 3.0f;
+    }
+    else
+    {
+        CurrentGear = 4.0f;
+    }
+}
+
+void ANaijaCityVehiclePawn::UpdateVehicleLights()
+{
+    for (const TObjectPtr<UPointLightComponent>& Light : BrakeLights)
+    {
+        if (IsValid(Light)) Light->SetIntensity(BrakeInput > 0.05f ? 1800.0f : 0.0f);
+    }
+
+    if (IsValid(ReverseLight))
+    {
+        ReverseLight->SetIntensity(ThrottleInput < -0.05f ? 1200.0f : 0.0f);
+    }
+
+    const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+    if (Now - LastIndicatorUpdate >= 0.45f)
+    {
+        LastIndicatorUpdate = Now;
+        bIndicatorVisible = !bIndicatorVisible;
+    }
+
+    for (int32 Index = 0; Index < IndicatorLights.Num(); ++Index)
+    {
+        if (!IsValid(IndicatorLights[Index])) continue;
+        const bool bSelected = (IndicatorDirection == 1 && Index % 2 == 1) ||
+                               (IndicatorDirection == -1 && Index % 2 == 0);
+        IndicatorLights[Index]->SetIntensity(bSelected && bIndicatorVisible ? 1400.0f : 0.0f);
+    }
+}
+
+void ANaijaCityVehiclePawn::UpdateWheelVisuals(float DeltaSeconds)
+{
+    if (!VehicleBody) return;
+    const float AngularSpeed = FVector::DotProduct(
+        VehicleBody->GetPhysicsAngularVelocityInRadians(), GetActorRightVector());
+    const float ForwardSpeed = FVector::DotProduct(
+        VehicleBody->GetPhysicsLinearVelocity(), GetActorForwardVector());
+
+    for (int32 Index = 0; Index < WheelVisuals.Num(); ++Index)
+    {
+        UStaticMeshComponent* WheelMesh = WheelVisuals[Index];
+        if (!IsValid(WheelMesh)) continue;
+
+        const FRotator Rest = WheelRestRotations.IsValidIndex(Index)
+            ? WheelRestRotations[Index] : WheelMesh->GetRelativeRotation();
+        const float Spin = ForwardSpeed / 34.0f * DeltaSeconds * 57.29578f;
+        const float SteerYaw = Index < 2 ? SteeringInput * 32.0f : 0.0f;
+        WheelMesh->SetRelativeRotation(Rest + FRotator(0.0f, SteerYaw, Spin + AngularSpeed * DeltaSeconds * 57.29578f));
     }
 }
