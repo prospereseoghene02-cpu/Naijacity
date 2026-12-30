@@ -23,8 +23,12 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Naija City|Mission")
     TObjectPtr<UNaijaCityMissionComponent> MissionComponent;
 
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Naija City|Interaction", meta = (ClampMin = "50.0"))
+    float InteractionTraceDistance = 350.0f;
+
     void MoveForward(float Value);
     void MoveRight(float Value);
     void Turn(float Value);
     void LookUp(float Value);
+    void Interact();
 };
