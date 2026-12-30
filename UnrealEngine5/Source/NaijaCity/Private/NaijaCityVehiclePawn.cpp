@@ -67,6 +67,18 @@ void ANaijaCityVehiclePawn::BeginPlay()
     DefaultLinearDamping = VehicleBody->GetLinearDamping();
     bUsingChaseCamera = bStartInChaseCamera;
     UpdateCameraMode();
+
+    ClosedDoorTransforms.Reset();
+    for (const TObjectPtr<USceneComponent>& Door : DoorPivots)
+    {
+        ClosedDoorTransforms.Add(IsValid(Door) ? Door->GetRelativeTransform() : FTransform::Identity);
+    }
+
+    ClosedWindowLocations.Reset();
+    for (const TObjectPtr<USceneComponent>& Window : WindowPanels)
+    {
+        ClosedWindowLocations.Add(IsValid(Window) ? Window->GetRelativeLocation() : FVector::ZeroVector);
+    }
 }
 
 void ANaijaCityVehiclePawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -177,6 +189,7 @@ void ANaijaCityVehiclePawn::Tick(float DeltaSeconds)
     ApplyVehicleInput(DeltaSeconds);
     ApplySuspensionAndTyreForces(DeltaSeconds);
     UpdateCockpitControls(DeltaSeconds);
+    UpdateDoorAndWindowAnimation(DeltaSeconds);
 }
 
 void ANaijaCityVehiclePawn::EnterVehicle(ANaijaCityPlayerCharacter* Character)
@@ -231,4 +244,41 @@ void ANaijaCityVehiclePawn::SetVehiclePaint(UMaterialInterface* NewPaint)
     if (!IsValid(NewPaint) || !VehicleBody) return;
     CurrentPaint = NewPaint;
     VehicleBody->SetMaterial(0, NewPaint);
+}
+
+void ANaijaCityVehiclePawn::ToggleDoors()
+{
+    bDoorsOpen = !bDoorsOpen;
+}
+
+void ANaijaCityVehiclePawn::ToggleWindows()
+{
+    bWindowsOpen = !bWindowsOpen;
+}
+
+void ANaijaCityVehiclePawn::UpdateDoorAndWindowAnimation(float DeltaSeconds)
+{
+    for (int32 Index = 0; Index < DoorPivots.Num(); ++Index)
+    {
+        USceneComponent* Door = DoorPivots[Index];
+        if (!IsValid(Door) || !ClosedDoorTransforms.IsValidIndex(Index)) continue;
+
+        const FTransform& Closed = ClosedDoorTransforms[Index];
+        const float SideSign = (Index % 2 == 0) ? -1.0f : 1.0f;
+        const FRotator TargetRotation = Closed.GetRotation().Rotator() +
+            FRotator(0.0f, bDoorsOpen ? SideSign * 62.0f : 0.0f, 0.0f);
+        Door->SetRelativeRotation(FMath::RInterpTo(
+            Door->GetRelativeRotation(), TargetRotation, DeltaSeconds, 5.0f));
+    }
+
+    for (int32 Index = 0; Index < WindowPanels.Num(); ++Index)
+    {
+        USceneComponent* Window = WindowPanels[Index];
+        if (!IsValid(Window) || !ClosedWindowLocations.IsValidIndex(Index)) continue;
+
+        const FVector TargetLocation = ClosedWindowLocations[Index] +
+            FVector(0.0f, 0.0f, bWindowsOpen ? -38.0f : 0.0f);
+        Window->SetRelativeLocation(FMath::VInterpTo(
+            Window->GetRelativeLocation(), TargetLocation, DeltaSeconds, 4.0f));
+    }
 }
