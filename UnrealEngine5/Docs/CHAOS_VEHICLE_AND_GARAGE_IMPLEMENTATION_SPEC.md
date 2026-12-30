@@ -177,3 +177,16 @@ Then implement against that installed version's headers and official documentati
 - No UE5 compiler/build output has been supplied.
 - No imported vehicle skeletal mesh, wheel bones, Physics Asset, animation Blueprint, Control Rig or garage UMG assets are present.
 - This document is a grounded implementation specification, not a working vehicle or completed garage.
+
+
+## 9. Epic documentation references checked
+
+The architecture above follows Epic's standard Chaos Vehicles workflow, not the separate Chaos Modular Vehicles workflow:
+
+- Standard vehicle setup: https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine
+- Standard vs. modular system overview: https://dev.epicgames.com/documentation/unreal-engine/chaos-modular-vehicles-overview
+- Standard vehicle conversion guidance: https://dev.epicgames.com/documentation/unreal-engine/how-to-convert-physx-vehicles-to-chaos-in-unreal-engine
+
+Epic's standard setup guide identifies the skeletal mesh, Physics Asset, Animation Blueprint, vehicle Blueprint, wheel Blueprints and engine torque curve as the core vehicle assets. It also describes the Wheel Controller animation workflow and wheel bone assignments. The modular system instead builds a vehicle from Geometry Collections and simulation components; that is not the first-car path selected here.
+
+These references currently resolve to UE 5.9 documentation. They are guidance, not confirmation that the user's eventual installed engine is 5.9. Recheck API headers, plugin descriptor and module dependencies against the exact installed UE5 version before adding Chaos-specific C++ code.
